@@ -32,7 +32,25 @@ function newSessionId() {
     : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
 }
 
-type RespuestaChat = { modo?: "ia" | "local"; reply?: string; motivo?: string };
+type RespuestaChat = { modo?: "ia" | "local"; reply?: string; motivo?: string; aviso?: string };
+
+/** Texto del chat con los enlaces (https://…) clicables: el aviso lleva el WhatsApp de la oficina (wa.me). */
+function ConEnlaces({ texto }: { texto: string }) {
+  const partes = texto.split(/(https?:\/\/[^\s)]+)/g);
+  return (
+    <>
+      {partes.map((p, i) =>
+        /^https?:\/\//.test(p) ? (
+          <a key={i} href={p} target="_blank" rel="noopener noreferrer" className="break-all font-medium underline underline-offset-2">
+            {p.includes("wa.me/") ? "abrir WhatsApp" : p}
+          </a>
+        ) : (
+          p
+        ),
+      )}
+    </>
+  );
+}
 
 /**
  * Asistente virtual. Con Supabase configurado pregunta a la edge function
@@ -80,6 +98,7 @@ export function ChatWidget() {
     setLoading(true);
     registrar("chat", { accion: "mensaje" });
     let reply = "";
+    let aviso = "";
     let codigo = "local";
     if (chatIA) {
       try {
@@ -93,6 +112,7 @@ export function ChatWidget() {
           codigo = "ia";
         } else {
           codigo = `local:${res.motivo ?? "?"}`;
+          aviso = res.aviso?.trim() ?? "";
         }
       } catch {
         codigo = "local:error";
@@ -102,6 +122,8 @@ export function ChatWidget() {
       if (!reply) {
         await new Promise((r) => setTimeout(r, chatIA ? 0 : 450));
         reply = localAnswer(content, web);
+        // Al llegar a un límite o si la IA falla: el mensaje de Panel › Web › Asistente (WhatsApp de la oficina).
+        if (aviso && !reply.includes(aviso)) reply = `${reply}\n\n${aviso}`;
       }
       setMessages((m) => [...m, { role: "assistant", content: reply }]);
       registrar("chat", { accion: "respuesta", props: { codigo } });
@@ -166,7 +188,7 @@ export function ChatWidget() {
                         : "rounded-bl-md border border-navy-900/8 bg-white text-ink",
                     )}
                   >
-                    {m.content}
+                    <ConEnlaces texto={m.content} />
                   </p>
                 </div>
               ))}
