@@ -13,13 +13,20 @@ export const supabaseKey =
 export const isBackendConfigured = Boolean(supabaseUrl && supabaseKey);
 
 /**
- * Formularios antiguos de la web (edge functions `contact`, `book-appointment` y
- * `chat`). No existen en el proyecto de Supabase del panel, así que quedan
+ * Formularios antiguos de la web (edge functions `contact` y `book-appointment`). No existen en el proyecto de Supabase del panel, así que quedan
  * apagados aunque estén las variables de Supabase: solo se activan con
  * NEXT_PUBLIC_FORMULARIOS_SUPABASE=1. Apagados, el contacto y la reserva van por
- * WhatsApp y el asistente responde en local con las preguntas frecuentes.
+ * WhatsApp. El asistente no depende de esto: ver `chatIA`.
  */
 export const formulariosSupabase = isBackendConfigured && process.env.NEXT_PUBLIC_FORMULARIOS_SUPABASE === "1";
+
+/**
+ * Asistente con IA: la edge function `web-chat` del panel (encendido, modelo, instrucciones y límites en
+ * Panel › Web › Asistente). Va aparte de los formularios antiguos: basta con las variables de Supabase. Si el
+ * asistente está apagado, se pasa de un límite o falla, la función contesta { modo: "local" } y el chat responde
+ * en local con las preguntas frecuentes, como antes. NEXT_PUBLIC_CHAT_IA=0 lo deja siempre en local.
+ */
+export const chatIA = isBackendConfigured && process.env.NEXT_PUBLIC_CHAT_IA !== "0";
 
 /**
  * Cabeceras para llamar a Supabase con la clave pública. Las claves nuevas

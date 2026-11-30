@@ -4,7 +4,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import Image from "next/image";
 import { ArrowUp, Bot, X } from "lucide-react";
-import { callFunction, formulariosSupabase } from "@/lib/backend";
+import { callFunction, chatIA } from "@/lib/backend";
 import { localAnswer } from "@/components/chat/local-answer";
 import { registrar } from "@/lib/actividad";
 import { useWeb } from "@/components/site/web-provider";
@@ -32,10 +32,13 @@ function newSessionId() {
     : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
 }
 
+type RespuestaChat = { modo?: "ia" | "local"; reply?: string; motivo?: string };
+
 /**
- * Asistente virtual. Responde en local con las preguntas frecuentes (las del
- * panel si las hay); con NEXT_PUBLIC_FORMULARIOS_SUPABASE=1 usa la edge function
- * `chat` (OpenAI).
+ * Asistente virtual. Con Supabase configurado pregunta a la edge function
+ * `web-chat` del panel (IA, configurable en Panel › Web › Asistente). Si está
+ * apagado, se pasa de un límite o falla, responde en local con las preguntas
+ * frecuentes (las del panel si las hay), como antes.
  */
 export function ChatWidget() {
   const web = useWeb();
@@ -76,23 +79,34 @@ export function ChatWidget() {
     setInput("");
     setLoading(true);
     registrar("chat", { accion: "mensaje" });
+    let reply = "";
+    let codigo = "local";
+    if (chatIA) {
+      try {
+        const res = await callFunction<RespuestaChat>(
+          "web-chat",
+          { messages: next.slice(-10), page: window.location.pathname },
+          AbortSignal.timeout(30_000),
+        );
+        if (res.modo === "ia" && res.reply?.trim()) {
+          reply = res.reply.trim();
+          codigo = "ia";
+        } else {
+          codigo = `local:${res.motivo ?? "?"}`;
+        }
+      } catch {
+        codigo = "local:error";
+      }
+    }
     try {
-      let reply: string;
-      if (formulariosSupabase) {
-        const res = await callFunction<{ reply: string }>("chat", {
-          sessionId: sessionId.current,
-          messages: next.slice(-12),
-          page: window.location.pathname,
-        });
-        reply = res.reply;
-      } else {
-        await new Promise((r) => setTimeout(r, 450));
+      if (!reply) {
+        await new Promise((r) => setTimeout(r, chatIA ? 0 : 450));
         reply = localAnswer(content, web);
       }
       setMessages((m) => [...m, { role: "assistant", content: reply }]);
-      registrar("chat", { accion: "respuesta", props: { codigo: formulariosSupabase ? "servidor" : "local" } });
+      registrar("chat", { accion: "respuesta", props: { codigo } });
     } catch {
-      registrar("chat", { accion: "error", props: { codigo: formulariosSupabase ? "servidor" : "local" } });
+      registrar("chat", { accion: "error", props: { codigo } });
       setMessages((m) => [
         ...m,
         {
