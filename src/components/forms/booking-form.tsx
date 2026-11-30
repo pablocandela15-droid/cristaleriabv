@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useSyncExternalStore, type FormEvent } from "react";
+import { useEffect, useState, useSyncExternalStore, type FormEvent } from "react";
 import { CalendarCheck, CheckCircle2, LoaderCircle } from "lucide-react";
 import { toast } from "sonner";
 import { ChoiceChips, Field, TextArea, TextInput } from "@/components/forms/fields";
@@ -10,6 +10,8 @@ import { useFormularioActividad } from "@/lib/actividad/react";
 import { formulariosSupabase } from "@/lib/backend";
 import { useWeb } from "@/components/site/web-provider";
 import type { TravelResult } from "@/components/tools/travel-cost";
+import { VisitBooking } from "@/components/forms/visit-booking";
+import { leerConfigVisitas, visitasDisponibles, type ConfigVisitas } from "@/lib/visitas";
 
 type Errors = Partial<Record<"name" | "phone" | "email" | "date" | "consent", string>>;
 
@@ -25,8 +27,42 @@ function useMinDate() {
   return useSyncExternalStore(noopSubscribe, minDate, () => undefined);
 }
 
-/** Formulario para solicitar la visita técnica (toma de medidas). */
-export function BookingForm({
+type Props = {
+  service?: string;
+  travel?: TravelResult | null;
+  quote?: AppointmentRequest["quote"];
+  onDone?: () => void;
+};
+
+/**
+ * Visita técnica: con las reservas online encendidas en el panel, el cliente elige día y hora (VisitBooking); si no
+ * (o mientras se comprueba, o si fallan), el formulario de siempre, que pide la visita por WhatsApp.
+ */
+export function BookingForm(props: Props) {
+  const [config, setConfig] = useState<ConfigVisitas | null | undefined>(visitasDisponibles ? undefined : null);
+  useEffect(() => {
+    if (!visitasDisponibles) return;
+    let vivo = true;
+    void leerConfigVisitas().then((c) => vivo && setConfig(c));
+    return () => {
+      vivo = false;
+    };
+  }, []);
+  if (config === undefined) {
+    return (
+      <div className="flex min-h-40 items-center justify-center" role="status" aria-label="Cargando">
+        <LoaderCircle aria-hidden className="size-6 animate-spin text-navy-700" />
+      </div>
+    );
+  }
+  if (config?.activo && config.tipos.length) {
+    return <VisitBooking config={config} {...props} onApagado={() => setConfig(null)} />;
+  }
+  return <SolicitudVisita {...props} />;
+}
+
+/** Formulario para solicitar la visita técnica (toma de medidas) sin hora: por WhatsApp o el formulario antiguo. */
+function SolicitudVisita({
   service,
   travel,
   quote,
