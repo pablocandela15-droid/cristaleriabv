@@ -41,6 +41,11 @@ const nextConfig: NextConfig = {
       { source: "/admin/:path*", destination: PANEL_URL, permanent: false },
     ];
   },
+  // Enlace de los cambios de hora de las visitas técnicas (/visita/<código>): lo atiende la página estática /visita,
+  // que lee el código de la dirección en el navegador (una ruta dinámica no se puede prerenderizar con el layout).
+  async rewrites() {
+    return [{ source: "/visita/:codigo", destination: "/visita" }];
+  },
   turbopack: {
     rules: {
       "*.css": {
