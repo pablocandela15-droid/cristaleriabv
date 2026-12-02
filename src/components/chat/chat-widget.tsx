@@ -11,7 +11,17 @@ import { useWeb } from "@/components/site/web-provider";
 import { whatsappLink } from "@/content/site";
 import { cn } from "@/lib/utils";
 
-type Msg = { role: "user" | "assistant"; content: string };
+/**
+ * Foto que manda `web-chat` cuando el cliente pide o describe una mampara. De un catálogo llega solo la foto (el
+ * `alt` es para lectores de pantalla); de un book de Panel › Web › Fotos, también su título.
+ */
+type FotoChat = { id: string; url: string; alt: string; titulo?: string; ancho?: number; alto?: number };
+type Msg = { role: "user" | "assistant"; content: string; fotos?: FotoChat[] };
+
+const esFotoChat = (f: unknown): f is FotoChat => {
+  const o = f as Partial<FotoChat> | null;
+  return Boolean(o && typeof o.id === "string" && typeof o.url === "string" && typeof o.alt === "string" && (o.url.startsWith("/conocimiento/") || o.url.startsWith("https://")));
+};
 
 const SUGGESTIONS = [
   "¿Qué diferencia hay entre cristal templado y laminado?",
@@ -32,7 +42,31 @@ function newSessionId() {
     : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
 }
 
-type RespuestaChat = { modo?: "ia" | "local"; reply?: string; motivo?: string; aviso?: string };
+type RespuestaChat = { modo?: "ia" | "local"; reply?: string; motivo?: string; aviso?: string; fotos?: unknown };
+
+/** Fotos debajo de la respuesta: dos columnas; al tocar una, se ve en grande. */
+function FotosRespuesta({ fotos, onAbrir, onCargada }: { fotos: FotoChat[]; onAbrir: (f: FotoChat) => void; onCargada: () => void }) {
+  return (
+    <ul className="mt-2 grid max-w-[85%] grid-cols-2 gap-2" aria-label="Fotos de ejemplo">
+      {fotos.map((f) => (
+        <li key={f.id} className="overflow-hidden rounded-xl border border-navy-900/8 bg-white">
+          <button type="button" onClick={() => onAbrir(f)} className="block w-full cursor-zoom-in" aria-label={`Ver en grande: ${f.titulo ?? f.alt}`}>
+            <Image
+              src={f.url}
+              alt={f.alt}
+              width={f.ancho ?? 300}
+              height={f.alto ?? 400}
+              sizes="180px"
+              onLoad={onCargada}
+              className="aspect-[3/4] w-full object-cover"
+            />
+          </button>
+          {f.titulo && <p className="px-2 py-1.5 text-[12.5px] leading-snug text-ink">{f.titulo}</p>}
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 /** Texto del chat con los enlaces (https://…) clicables: el aviso lleva el WhatsApp de la oficina (wa.me). */
 function ConEnlaces({ texto }: { texto: string }) {
@@ -64,6 +98,7 @@ export function ChatWidget() {
   const [messages, setMessages] = useState<Msg[]>([WELCOME]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
+  const [fotoGrande, setFotoGrande] = useState<FotoChat | null>(null);
   const sessionId = useRef<string>("");
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -83,7 +118,14 @@ export function ChatWidget() {
   useEffect(() => {
     if (!open) return;
     inputRef.current?.focus();
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      // Con una foto en grande, Escape la cierra a ella primero.
+      setFotoGrande((f) => {
+        if (!f) setOpen(false);
+        return null;
+      });
+    };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [open]);
@@ -100,13 +142,16 @@ export function ChatWidget() {
     let reply = "";
     let aviso = "";
     let codigo = "local";
+    let fotos: FotoChat[] = [];
     if (chatIA) {
       try {
+        const vistas = next.flatMap((m) => m.fotos?.map((f) => f.id) ?? []).slice(-60);
         const res = await callFunction<RespuestaChat>(
           "web-chat",
-          { messages: next.slice(-10), page: window.location.pathname },
+          { messages: next.slice(-10).map(({ role, content: c }) => ({ role, content: c })), page: window.location.pathname, fotos_vistas: vistas },
           AbortSignal.timeout(30_000),
         );
+        fotos = (Array.isArray(res.fotos) ? res.fotos : []).filter(esFotoChat).slice(0, 4);
         if (res.modo === "ia" && res.reply?.trim()) {
           reply = res.reply.trim();
           codigo = "ia";
@@ -125,8 +170,8 @@ export function ChatWidget() {
         // Al llegar a un límite o si la IA falla: el mensaje de Panel › Web › Asistente (WhatsApp de la oficina).
         if (aviso && !reply.includes(aviso)) reply = `${reply}\n\n${aviso}`;
       }
-      setMessages((m) => [...m, { role: "assistant", content: reply }]);
-      registrar("chat", { accion: "respuesta", props: { codigo } });
+      setMessages((m) => [...m, { role: "assistant", content: reply, ...(fotos.length ? { fotos } : {}) }]);
+      registrar("chat", { accion: "respuesta", props: { codigo, ...(fotos.length ? { fotos: fotos.length } : {}) } });
     } catch {
       registrar("chat", { accion: "error", props: { codigo } });
       setMessages((m) => [
@@ -179,7 +224,7 @@ export function ChatWidget() {
 
             <div ref={listRef} className="flex-1 space-y-3 overflow-y-auto px-4 py-4" aria-live="polite">
               {messages.map((m, i) => (
-                <div key={i} className={cn("flex", m.role === "user" ? "justify-end" : "justify-start")}>
+                <div key={i} className={cn("flex flex-col", m.role === "user" ? "items-end" : "items-start")}>
                   <p
                     className={cn(
                       "max-w-[85%] whitespace-pre-line rounded-2xl px-3.5 py-2.5 text-[15px] leading-relaxed",
@@ -190,6 +235,14 @@ export function ChatWidget() {
                   >
                     <ConEnlaces texto={m.content} />
                   </p>
+                  {m.fotos?.length ? (
+                    <FotosRespuesta
+                      fotos={m.fotos}
+                      onAbrir={setFotoGrande}
+                      // Las fotos llegan después del texto: al cargar la de la última respuesta, se baja hasta ellas.
+                      onCargada={() => i === messages.length - 1 && listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: "smooth" })}
+                    />
+                  ) : null}
                 </div>
               ))}
               {loading && (
@@ -218,6 +271,28 @@ export function ChatWidget() {
                 </div>
               )}
             </div>
+
+            {fotoGrande && (
+              <div
+                className="absolute inset-0 z-10 flex flex-col bg-navy-900/95 p-3"
+                role="dialog"
+                aria-label={fotoGrande.titulo ?? "Foto en grande"}
+                onClick={() => setFotoGrande(null)}
+              >
+                <button
+                  type="button"
+                  onClick={() => setFotoGrande(null)}
+                  aria-label="Cerrar foto"
+                  className="ml-auto grid size-10 cursor-pointer place-items-center rounded-full text-cream-100 hover:bg-cream-200/10"
+                >
+                  <X className="size-5" />
+                </button>
+                <div className="relative min-h-0 flex-1">
+                  <Image src={fotoGrande.url} alt={fotoGrande.alt} fill sizes="400px" className="object-contain" />
+                </div>
+                {fotoGrande.titulo && <p className="pt-2 text-center text-sm text-cream-100">{fotoGrande.titulo}</p>}
+              </div>
+            )}
 
             <div className="border-t border-navy-900/10 bg-cream-50 p-3">
               <form onSubmit={onSubmit} className="flex items-center gap-2">
