@@ -60,7 +60,7 @@ const sinOptimizar = (f: FotoChat) => f.url.startsWith("/conocimiento/");
  * de catálogo son verticales o casi cuadradas); al tocar una, se ve entera y en grande.
  */
 function FotosRespuesta({
-  fotos, onAbrir, onCargada, presupuestoDe, onPresupuesto, enSimulador,
+  fotos, onAbrir, onCargada, presupuestoDe, onPresupuesto, enSimulador, onSimulador,
 }: {
   fotos: FotoChat[];
   onAbrir: (f: FotoChat) => void;
@@ -69,6 +69,7 @@ function FotosRespuesta({
   onPresupuesto: () => void;
   /** Fotos del catálogo que se pueden probar en el simulador «Así quedará tu baño» (si está encendido). */
   enSimulador: Set<string>;
+  onSimulador: () => void;
 }) {
   return (
     <ul className="mt-2 grid w-full grid-cols-2 gap-2" aria-label="Fotos de ejemplo">
@@ -93,7 +94,7 @@ function FotosRespuesta({
           </button>
           {f.titulo && <p className="px-2 py-1.5 text-[12.5px] leading-snug text-ink">{f.titulo}</p>}
           <BotonPresupuesto href={presupuestoDe(f)} onClick={onPresupuesto} compacto />
-          <BotonSimulador fotoId={f.id} enSimulador={enSimulador} compacto />
+          <BotonSimulador fotoId={f.id} enSimulador={enSimulador} onClick={onSimulador} compacto />
         </li>
       ))}
     </ul>
@@ -101,11 +102,12 @@ function FotosRespuesta({
 }
 
 /** «Probar en mi baño»: abre el simulador con esa mampara elegida. Solo para fotos que admite (y si está encendido). */
-function BotonSimulador({ fotoId, enSimulador, compacto }: { fotoId: string; enSimulador: Set<string>; compacto?: boolean }) {
+function BotonSimulador({ fotoId, enSimulador, onClick, compacto }: { fotoId: string; enSimulador: Set<string>; onClick: () => void; compacto?: boolean }) {
   if (!enSimulador.has(fotoId)) return null;
   return (
     <Link
       href={`/simulador?foto=${encodeURIComponent(fotoId)}`}
+      onClick={onClick}
       className={cn(
         "flex min-h-11 cursor-pointer items-center justify-center gap-1.5 font-medium transition-colors",
         compacto
@@ -286,6 +288,12 @@ export function ChatWidget() {
     setOpen(false);
   }
 
+  function alProbarEnSimulador() {
+    registrar("chat", { accion: "simulador" });
+    setFotoGrande(null);
+    setOpen(false);
+  }
+
   async function send(text: string) {
     const content = text.trim();
     if (!content || loading) return;
@@ -407,6 +415,7 @@ export function ChatWidget() {
                       presupuestoDe={presupuestoDe}
                       onPresupuesto={alPedirPresupuesto}
                       enSimulador={enSimulador}
+                      onSimulador={alProbarEnSimulador}
                       // Las fotos llegan después del texto: al cargar la de la última respuesta, se baja hasta ellas.
                       onCargada={() => i === messages.length - 1 && listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: "smooth" })}
                     />
@@ -472,7 +481,7 @@ export function ChatWidget() {
                 {(presupuestoDe(fotoGrande) || enSimulador.has(fotoGrande.id)) && (
                   <div className="flex shrink-0 flex-wrap justify-center gap-2 pt-3 pb-[env(safe-area-inset-bottom)]" onClick={(e) => e.stopPropagation()}>
                     <BotonPresupuesto href={presupuestoDe(fotoGrande)} onClick={alPedirPresupuesto} precio={precioDe(fotoGrande)} />
-                    <BotonSimulador fotoId={fotoGrande.id} enSimulador={enSimulador} />
+                    <BotonSimulador fotoId={fotoGrande.id} enSimulador={enSimulador} onClick={alProbarEnSimulador} />
                   </div>
                 )}
               </div>
