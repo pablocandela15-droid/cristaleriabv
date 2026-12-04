@@ -8,12 +8,14 @@ import { motion, useMotionValueEvent, useScroll } from "motion/react";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger, SheetClose } from "@/components/ui/sheet";
 import { Logo } from "@/components/site/logo";
 import { ServiceIcon } from "@/components/site/service-icon";
-import { useWeb } from "@/components/site/web-provider";
+import { useSecciones, useWeb } from "@/components/site/web-provider";
 import { mainNav } from "@/content/site";
 import { cn } from "@/lib/utils";
+import { navVisible } from "@/lib/web/mezclar";
 
 export function Header() {
   const { site, services } = useWeb();
+  const nav = navVisible(mainNav, useSecciones());
   const pathname = usePathname();
   const { scrollY } = useScroll();
   const [scrolled, setScrolled] = useState(false);
@@ -41,7 +43,7 @@ export function Header() {
           <Logo priority className="h-12 sm:h-14" />
 
           <nav aria-label="Principal" className="hidden items-center gap-1 lg:flex">
-            {mainNav.map((item) =>
+            {nav.map((item) =>
               item.href === "/servicios" ? (
                 <div key={item.href} className="group relative">
                   <Link
@@ -114,7 +116,7 @@ export function Header() {
                   <Logo className="h-10" />
                 </div>
                 <nav aria-label="Menú móvil" className="flex flex-1 flex-col overflow-y-auto px-3 py-4">
-                  {mainNav.map((item) => (
+                  {nav.map((item) => (
                     <SheetClose
                       key={item.href}
                       render={<Link href={item.href} />}

@@ -100,7 +100,7 @@ function businessJsonLd(site: Site) {
 }
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
-  const [{ site, services, faqs }, tarifas, newsletter] = await Promise.all([obtenerWeb(), leerTarifas(), leerNewsletterActiva()]);
+  const [{ site, services, faqs, secciones }, tarifas, newsletter] = await Promise.all([obtenerWeb(), leerTarifas(), leerNewsletterActiva()]);
   return (
     // data-scroll-behavior="smooth": el scroll suave solo se usa dentro de la página;
     // al cambiar de página Next.js lo desactiva y la nueva página empieza arriba.
@@ -114,7 +114,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(businessJsonLd(site)).replace(/</g, "\\u003c") }}
         />
-        <WebProvider value={{ site, services, faqs, tarifas, newsletter }}>
+        <WebProvider value={{ site, services, faqs, tarifas, newsletter, secciones }}>
           <Providers>{children}</Providers>
         </WebProvider>
         {/* Actividad para Logs y Tráfico web del panel (sin cookies; solo con NEXT_PUBLIC_SUPABASE_URL). */}

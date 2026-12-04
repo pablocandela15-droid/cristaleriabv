@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { redirect } from "next/navigation";
 import { BadgeCheck, Clock, Ruler } from "lucide-react";
 import { Calculator } from "@/components/calculator/calculator";
 import { TextReveal } from "@/components/motion/text-reveal";
 import { Reveal } from "@/components/motion/reveal";
+import { obtenerWeb } from "@/lib/web/datos";
 
 export const metadata: Metadata = {
   title: "Calculadora de presupuestos",
@@ -12,7 +14,10 @@ export const metadata: Metadata = {
   alternates: { canonical: "/presupuesto" },
 };
 
-export default function PresupuestoPage() {
+export default async function PresupuestoPage() {
+  // Sección de presupuestos apagada en el panel: quien llegue aquí (enlace guardado, buscador) va a Contacto.
+  const { secciones } = await obtenerWeb();
+  if (!secciones.presupuestos) redirect("/contacto");
   return (
     <div className="relative pb-28 lg:pb-24">
       <div aria-hidden className="bg-grid absolute inset-x-0 top-0 -z-10 h-[420px] [mask-image:linear-gradient(to_bottom,black,transparent)]" />
