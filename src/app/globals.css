@@ -246,3 +246,11 @@
     background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.35), transparent);
   }
 }
+
+/* En móvil y tablet, las apariciones al hacer scroll van sin desenfoque: animar `filter` es caro en
+   móviles y hacía que el texto llegara tarde y a saltos. */
+@media (max-width: 1023.98px) {
+  [data-reveal] {
+    filter: none !important;
+  }
+}

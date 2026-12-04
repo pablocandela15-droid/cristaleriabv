@@ -1,7 +1,7 @@
-import { BadgeCheck, Calculator, Gem, MapPin } from "lucide-react";
+import { BadgeCheck, Gem, Images, MapPin } from "lucide-react";
 import { Reveal } from "@/components/motion/reveal";
 import { TextReveal } from "@/components/motion/text-reveal";
-import { ArrowLink, CtaLink } from "@/components/site/cta";
+import { CtaLink } from "@/components/site/cta";
 import { IsoHouse } from "@/components/home/iso-house";
 
 const trust = [
@@ -12,8 +12,8 @@ const trust = [
 
 /**
  * Hero: texto + edificio isométrico interactivo (estilo del render de Formis).
- * - Móvil en vertical: titular, texto corto y CTA; debajo el edificio, encogido para que quepa entero en la
- *   primera pantalla (su ancho sale de la altura visible, 100svh), y después el enlace a trabajos y las garantías.
+ * - Móvil en vertical: titular, texto corto y botón a los trabajos; debajo el edificio, encogido para que quepa
+ *   entero en la primera pantalla (su ancho sale de la altura visible, 100svh), y después las garantías.
  * - Móvil en horizontal y escritorio (≥1024px): dos columnas, texto a la izquierda y edificio a la derecha.
  */
 export function Hero() {
@@ -46,12 +46,9 @@ export function Hero() {
           </Reveal>
 
           <Reveal delay={0.4} className="mt-4 flex flex-col gap-3 sm:mt-8 sm:flex-row sm:items-center sm:gap-6 land:mt-4 land:flex-row land:items-center land:gap-5">
-            <CtaLink href="/presupuesto" icon={<Calculator />} className="w-full sm:w-auto land:w-auto">
-              Calcular presupuesto
+            <CtaLink href="/trabajos" icon={<Images />} className="w-full sm:w-auto land:w-auto">
+              Ver trabajos realizados
             </CtaLink>
-            <span className="hidden sm:inline-flex land:inline-flex">
-              <ArrowLink href="/trabajos">Ver trabajos realizados</ArrowLink>
-            </span>
           </Reveal>
         </div>
 
@@ -68,9 +65,6 @@ export function Hero() {
 
         <div className="max-w-2xl lg:col-start-1 lg:row-start-2 lg:max-w-none lg:self-start land:col-start-1 land:row-start-2 land:self-start">
           <Reveal delay={0.5}>
-            <div className="mt-6 flex justify-center sm:hidden land:hidden">
-              <ArrowLink href="/trabajos">Ver trabajos realizados</ArrowLink>
-            </div>
             <ul className="mt-6 grid gap-3 border-t border-navy-900/10 pt-6 sm:mt-10 sm:flex sm:flex-wrap sm:gap-x-7 land:mt-5 land:pt-4">
               {trust.map(({ icon: Icon, label }) => (
                 <li key={label} className="flex items-center gap-2 text-[15px] text-ink">
