@@ -254,3 +254,17 @@
     filter: none !important;
   }
 }
+
+/* Simulador «Así quedará tu baño»: reflejo de vidrio que barre la foto mientras se monta la mampara. */
+.simulador-barrido {
+  background: linear-gradient(100deg, transparent 30%, rgb(255 255 255 / 0.28) 50%, transparent 70%);
+  background-size: 250% 100%;
+  animation: simulador-barrido 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+@keyframes simulador-barrido {
+  from { background-position: 130% 0; }
+  to { background-position: -30% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .simulador-barrido { animation: none; }
+}

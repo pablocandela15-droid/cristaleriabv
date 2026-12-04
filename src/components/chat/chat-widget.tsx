@@ -4,7 +4,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowUp, Bot, FileText, X } from "lucide-react";
+import { ArrowUp, Bot, FileText, Sparkles, X } from "lucide-react";
 import { callFunction, chatIA } from "@/lib/backend";
 import { localAnswer } from "@/components/chat/local-answer";
 import { registrar } from "@/lib/actividad";
@@ -13,6 +13,7 @@ import { categoriaDeProducto, leerProducto, precioDeProducto, urlPresupuesto, ty
 import { usePricing } from "@/lib/pricing/use-pricing";
 import { whatsappLink } from "@/content/site";
 import { cn } from "@/lib/utils";
+import { cargarCatalogo } from "@/lib/simulador";
 
 /**
  * Foto que manda `web-chat` cuando el cliente pide o describe una mampara. De un catálogo llega solo la foto (el
@@ -59,13 +60,16 @@ const sinOptimizar = (f: FotoChat) => f.url.startsWith("/conocimiento/");
  * de catálogo son verticales o casi cuadradas); al tocar una, se ve entera y en grande.
  */
 function FotosRespuesta({
-  fotos, onAbrir, onCargada, presupuestoDe, onPresupuesto,
+  fotos, onAbrir, onCargada, presupuestoDe, onPresupuesto, enSimulador, onSimulador,
 }: {
   fotos: FotoChat[];
   onAbrir: (f: FotoChat) => void;
   onCargada: () => void;
   presupuestoDe: (f: FotoChat) => string | null;
   onPresupuesto: () => void;
+  /** Fotos del catálogo que se pueden probar en el simulador «Así quedará tu baño» (si está encendido). */
+  enSimulador: Set<string>;
+  onSimulador: () => void;
 }) {
   return (
     <ul className="mt-2 grid w-full grid-cols-2 gap-2" aria-label="Fotos de ejemplo">
@@ -90,9 +94,30 @@ function FotosRespuesta({
           </button>
           {f.titulo && <p className="px-2 py-1.5 text-[12.5px] leading-snug text-ink">{f.titulo}</p>}
           <BotonPresupuesto href={presupuestoDe(f)} onClick={onPresupuesto} compacto />
+          <BotonSimulador fotoId={f.id} enSimulador={enSimulador} onClick={onSimulador} compacto />
         </li>
       ))}
     </ul>
+  );
+}
+
+/** «Probar en mi baño»: abre el simulador con esa mampara elegida. Solo para fotos que admite (y si está encendido). */
+function BotonSimulador({ fotoId, enSimulador, onClick, compacto }: { fotoId: string; enSimulador: Set<string>; onClick: () => void; compacto?: boolean }) {
+  if (!enSimulador.has(fotoId)) return null;
+  return (
+    <Link
+      href={`/simulador?foto=${encodeURIComponent(fotoId)}`}
+      onClick={onClick}
+      className={cn(
+        "flex min-h-11 cursor-pointer items-center justify-center gap-1.5 font-medium transition-colors",
+        compacto
+          ? "border-t border-navy-900/8 px-2 text-[13px] text-navy-700 hover:bg-cream-200/50"
+          : "rounded-full border border-cream-200/40 px-5 text-sm text-cream-100 hover:bg-cream-200/10",
+      )}
+    >
+      <Sparkles aria-hidden className="size-4 shrink-0" />
+      Probar en mi baño
+    </Link>
   );
 }
 
@@ -190,6 +215,9 @@ export function ChatWidget() {
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [fotoGrande, setFotoGrande] = useState<FotoChat | null>(null);
+  // Fotos del catálogo que admite el simulador: se pregunta una vez, cuando el asistente enseña la primera foto.
+  const [enSimulador, setEnSimulador] = useState<Set<string>>(() => new Set());
+  const simuladorPedido = useRef(false);
   const sessionId = useRef<string>("");
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -260,6 +288,12 @@ export function ChatWidget() {
     setOpen(false);
   }
 
+  function alProbarEnSimulador() {
+    registrar("chat", { accion: "simulador" });
+    setFotoGrande(null);
+    setOpen(false);
+  }
+
   async function send(text: string) {
     const content = text.trim();
     if (!content || loading) return;
@@ -283,6 +317,12 @@ export function ChatWidget() {
         );
         fotos = (Array.isArray(res.fotos) ? res.fotos : []).filter(esFotoChat).slice(0, 4)
           .map((f) => ({ ...f, producto: leerProducto(f.producto) }));
+        if (fotos.length && !simuladorPedido.current) {
+          simuladorPedido.current = true;
+          cargarCatalogo(AbortSignal.timeout(15_000))
+            .then((c) => c.activo && setEnSimulador(new Set(c.modelos.flatMap((m) => m.fotos.map((x) => x.id)))))
+            .catch(() => {});
+        }
         if (res.modo === "ia" && res.reply?.trim()) {
           reply = res.reply.trim();
           codigo = "ia";
@@ -374,6 +414,8 @@ export function ChatWidget() {
                       onAbrir={setFotoGrande}
                       presupuestoDe={presupuestoDe}
                       onPresupuesto={alPedirPresupuesto}
+                      enSimulador={enSimulador}
+                      onSimulador={alProbarEnSimulador}
                       // Las fotos llegan después del texto: al cargar la de la última respuesta, se baja hasta ellas.
                       onCargada={() => i === messages.length - 1 && listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: "smooth" })}
                     />
@@ -436,9 +478,10 @@ export function ChatWidget() {
                   />
                 </div>
                 {fotoGrande.titulo && <p className="pt-2 text-center text-sm text-cream-100">{fotoGrande.titulo}</p>}
-                {presupuestoDe(fotoGrande) && (
-                  <div className="flex shrink-0 justify-center pt-3 pb-[env(safe-area-inset-bottom)]" onClick={(e) => e.stopPropagation()}>
+                {(presupuestoDe(fotoGrande) || enSimulador.has(fotoGrande.id)) && (
+                  <div className="flex shrink-0 flex-wrap justify-center gap-2 pt-3 pb-[env(safe-area-inset-bottom)]" onClick={(e) => e.stopPropagation()}>
                     <BotonPresupuesto href={presupuestoDe(fotoGrande)} onClick={alPedirPresupuesto} precio={precioDe(fotoGrande)} />
+                    <BotonSimulador fotoId={fotoGrande.id} enSimulador={enSimulador} onClick={alProbarEnSimulador} />
                   </div>
                 )}
               </div>
