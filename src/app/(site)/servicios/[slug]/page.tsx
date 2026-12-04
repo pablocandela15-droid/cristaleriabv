@@ -3,7 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { ArrowRight, Calculator, Check, Phone } from "lucide-react";
+import { ArrowRight, Calculator, Check, Phone, Sparkles } from "lucide-react";
 import { PageHeader } from "@/components/site/page-header";
 import { CtaLink } from "@/components/site/cta";
 import { ServiceIcon } from "@/components/site/service-icon";
@@ -100,6 +100,11 @@ async function ServiceContent({ params }: { params: PageProps<"/servicios/[slug]
           <CtaLink href={enCalculadora ? `/presupuesto?servicio=${service.slug}` : "/presupuesto"} icon={<Calculator />}>
             Calcular presupuesto
           </CtaLink>
+          {service.slug === "mamparas" && (
+            <CtaLink href="/simulador" variant="outline" icon={<Sparkles />}>
+              Pruébala en tu baño
+            </CtaLink>
+          )}
           {phone && (
             <CtaLink href={`tel:${phone.tel}`} variant="outline" icon={<Phone />}>
               Llamar al {phone.display}
