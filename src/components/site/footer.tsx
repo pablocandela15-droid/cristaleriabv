@@ -5,6 +5,7 @@ import { Logo } from "@/components/site/logo";
 import { SuscripcionPie } from "@/components/newsletter/suscripcion-pie";
 import { mainNav, mapsLink, whatsappLink } from "@/content/site";
 import { leerNewsletterActiva, obtenerWeb } from "@/lib/web/datos";
+import { navVisible } from "@/lib/web/mezclar";
 
 async function CopyrightYear() {
   "use cache";
@@ -29,7 +30,7 @@ const link = "inline-flex min-h-10 items-center text-[15px] text-cream-100/75 tr
  * queda como siempre.
  */
 export async function Footer() {
-  const [{ site, services }, newsletter] = await Promise.all([obtenerWeb(), leerNewsletterActiva()]);
+  const [{ site, services, secciones }, newsletter] = await Promise.all([obtenerWeb(), leerNewsletterActiva()]);
   const weekdays = site.hours[0];
   return (
     <footer className="relative overflow-hidden bg-navy-950 text-cream-100">
@@ -62,12 +63,14 @@ export async function Footer() {
               fabricando e instalando a medida desde Crevillente.
             </p>
             <div className="mt-6 flex flex-wrap gap-2.5">
-              <Link
-                href="/presupuesto"
-                className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-cream-200 px-4 text-sm font-medium text-navy-900 transition-colors hover:bg-cream-300"
-              >
-                <Calculator aria-hidden className="size-4" /> Calcular presupuesto
-              </Link>
+              {secciones.presupuestos && (
+                <Link
+                  href="/presupuesto"
+                  className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-cream-200 px-4 text-sm font-medium text-navy-900 transition-colors hover:bg-cream-300"
+                >
+                  <Calculator aria-hidden className="size-4" /> Calcular presupuesto
+                </Link>
+              )}
               <a
                 href={whatsappLink("Hola, me gustaría pedir información.", site.whatsapp)}
                 target="_blank"
@@ -89,7 +92,7 @@ export async function Footer() {
                     Inicio
                   </Link>
                 </li>
-                {mainNav.map((item) => (
+                {navVisible(mainNav, secciones).map((item) => (
                   <li key={item.href}>
                     <Link href={item.href} className={link}>
                       {item.label}

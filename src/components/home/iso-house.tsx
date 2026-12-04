@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useSecciones } from "@/components/site/web-provider";
 import {
   AnimatePresence,
   motion,
@@ -157,6 +158,7 @@ const pct = ([x, y]: [number, number]) => ({ left: `${((x - VB.x) / VB.w) * 100}
  * cristales instalados; al completarlo se retira el andamio.
  */
 export function IsoHouse({ className }: { className?: string }) {
+  const { presupuestos } = useSecciones();
   const uid = useId().replace(/:/g, "");
   const id = (n: string) => `${uid}-${n}`;
   const ref = useRef<HTMLDivElement>(null);
@@ -549,7 +551,7 @@ export function IsoHouse({ className }: { className?: string }) {
           )}
         </div>
         <AnimatePresence mode="wait" initial={false}>
-          {complete ? (
+          {complete && presupuestos ? (
             <motion.div key="cta" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
               <Link
                 href="/presupuesto"

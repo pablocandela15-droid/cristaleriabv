@@ -7,7 +7,7 @@ import { motion, AnimatePresence } from "motion/react";
 import { NumberTicker } from "@/components/motion/number-ticker";
 import { Reveal } from "@/components/motion/reveal";
 import { ServiceIcon } from "@/components/site/service-icon";
-import { useWeb } from "@/components/site/web-provider";
+import { useSecciones, useWeb } from "@/components/site/web-provider";
 import type { ServiceSlug } from "@/content/services";
 import type { CategoryId } from "@/lib/pricing/categories";
 import { usePricing } from "@/lib/pricing/use-pricing";
@@ -29,11 +29,13 @@ const examples: { id: CategoryId; label: string; values: Record<string, unknown>
  */
 export function CalculatorBand() {
   const { services } = useWeb();
+  const { presupuestos } = useSecciones();
   const { precios, categorias } = usePricing();
   const visible = examples.filter((e) => categorias[e.id].activo);
   const [selected, setSelected] = useState<CategoryId>("mamparas");
   const ex = visible.find((e) => e.id === selected) ?? visible[0];
-  if (!ex) return null;
+  // Sección de presupuestos apagada en el panel: sin banda de la calculadora.
+  if (!ex || !presupuestos) return null;
   const active = ex.id;
   const def = categorias[active];
   const total = def.quote({ ...def.defaults, ...ex.values } as never, precios).total;

@@ -8,7 +8,7 @@ import type { FilaTarifas } from "@/lib/pricing/tarifas";
 export type { FilaTarifas };
 
 /** `web_contenido`: una fila por bloque editable. */
-export type ClaveContenido = "negocio" | "servicios" | "faq" | "imagenes";
+export type ClaveContenido = "negocio" | "servicios" | "faq" | "imagenes" | "secciones";
 export type FilaContenido = { clave: string; valor: unknown };
 
 /** Foto de `web_fotos` tal como llega embebida en un álbum o en la lista de destacadas. */

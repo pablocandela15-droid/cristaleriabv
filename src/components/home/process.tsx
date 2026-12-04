@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
+import { useSecciones } from "@/components/site/web-provider";
 import { ArrowRight, CalendarCheck, Check, MapPin } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { TextReveal } from "@/components/motion/text-reveal";
@@ -19,6 +20,7 @@ import { cn } from "@/lib/utils";
  */
 export function Process() {
   const [travelOpen, setTravelOpen] = useState(false);
+  const { presupuestos } = useSecciones();
 
   return (
     <section id="proceso" className="scroll-mt-24 py-16 sm:py-24 lg:py-28">
@@ -78,7 +80,7 @@ export function Process() {
                         ))}
                       </ul>
                     )}
-                    {step.action && (
+                    {step.action && (presupuestos || step.action.kind !== "calculator") && (
                       <div className="mt-5">
                         {step.action.kind === "travel" ? (
                           <button
