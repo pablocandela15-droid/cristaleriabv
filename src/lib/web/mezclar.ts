@@ -278,6 +278,26 @@ export function seleccionPortada(albums: AlbumWeb[], destacadas: Work[]): Work[]
   return [...primeras, ...relleno].sort((a, b) => posicion(a) - posicion(b));
 }
 
+/* secciones → qué se enseña                                           */
+/** Secciones que el panel puede apagar (bloque `secciones`). Solo un false explícito apaga una. */
+export type Secciones = { chat: boolean; presupuestos: boolean };
+
+export const seccionesPorDefecto: Secciones = { chat: true, presupuestos: true };
+
+export function mezclarSecciones(v: unknown): Secciones {
+  const o = v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {};
+  return { chat: o.chat !== false, presupuestos: o.presupuestos !== false };
+}
+
+/** ¿Es un enlace a la calculadora (/presupuesto)? Se quita de la web si la sección está apagada. */
+export const esEnlacePresupuesto = (href: unknown): boolean =>
+  typeof href === "string" && /^\/presupuesto(?:[/?#]|$)/.test(href);
+
+/** Menú sin los enlaces a secciones apagadas. */
+export function navVisible<T extends { href: string }>(nav: readonly T[], secciones: Secciones): T[] {
+  return nav.filter((item) => secciones.presupuestos || !esEnlacePresupuesto(item.href));
+}
+
 /** Datos de la web ya mezclados (serializables: se pueden pasar a componentes de cliente). */
 export type Web = {
   site: Site;
@@ -288,6 +308,8 @@ export type Web = {
   albums: AlbumWeb[];
   /** Selección de la portada (ver `seleccionPortada`). */
   featured: Work[];
+  /** Secciones encendidas (chat y presupuestos): todo encendido salvo que el panel diga lo contrario. */
+  secciones: Secciones;
 };
 
 export function mezclarWeb({ contenido, albumes, destacadas }: DatosRemotos): Web {
@@ -299,6 +321,7 @@ export function mezclarWeb({ contenido, albumes, destacadas }: DatosRemotos): We
     photos: mezclarImagenes(bloque(contenido, "imagenes")),
     albums,
     featured: seleccionPortada(albums, destacadasDesdeFilas(destacadas)),
+    secciones: mezclarSecciones(bloque(contenido, "secciones")),
   };
 }
 

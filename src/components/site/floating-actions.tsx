@@ -3,13 +3,14 @@
 import { usePathname } from "next/navigation";
 import { MessageCircle } from "lucide-react";
 import { ChatWidget } from "@/components/chat/chat-widget";
-import { useWeb } from "@/components/site/web-provider";
+import { useSecciones, useWeb } from "@/components/site/web-provider";
 import { whatsappLink } from "@/content/site";
 import { cn } from "@/lib/utils";
 
-/** Botones flotantes: WhatsApp abajo a la izquierda y asistente virtual abajo a la derecha. */
+/** Botones flotantes: WhatsApp abajo a la izquierda y asistente virtual abajo a la derecha (si no se ha apagado en el panel). */
 export function FloatingActions() {
   const { site } = useWeb();
+  const { chat } = useSecciones();
   const pathname = usePathname();
   // En la calculadora, en móvil y tablet, la barra inferior de precio ocupa ese
   // espacio y los botones taparían opciones: se muestran solo en escritorio.
@@ -30,14 +31,16 @@ export function FloatingActions() {
       >
         <MessageCircle aria-hidden className="size-6" />
       </a>
-      <div
-        className={cn(
-          "pointer-events-none fixed bottom-4 right-4 z-40 sm:bottom-6 sm:right-6 print:hidden",
-          inCalculator && "hidden lg:block",
-        )}
-      >
-        <ChatWidget />
-      </div>
+      {chat && (
+        <div
+          className={cn(
+            "pointer-events-none fixed bottom-4 right-4 z-40 sm:bottom-6 sm:right-6 print:hidden",
+            inCalculator && "hidden lg:block",
+          )}
+        >
+          <ChatWidget />
+        </div>
+      )}
     </>
   );
 }

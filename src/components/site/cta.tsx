@@ -2,6 +2,8 @@ import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
 import { ArrowRight } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { esEnlacePresupuesto } from "@/lib/web/mezclar";
+import { SoloConPresupuestos } from "@/components/site/solo-con-presupuestos";
 
 type Variant = "primary" | "light" | "outline" | "outline-light" | "whatsapp";
 
@@ -23,7 +25,10 @@ type CtaProps = {
   children: ReactNode;
 };
 
-/** Botón-enlace al estilo Formis (icono a la izquierda, sombra en capas). */
+/**
+ * Botón-enlace al estilo Formis (icono a la izquierda, sombra en capas). Los que llevan a la calculadora
+ * (/presupuesto) desaparecen si la sección de presupuestos está apagada en el panel.
+ */
 export function CtaLink({
   href,
   variant = "primary",
@@ -51,11 +56,12 @@ export function CtaLink({
       </a>
     );
   }
-  return (
+  const link = (
     <Link href={href} className={cn(base, variants[variant], className)} {...props}>
       {content}
     </Link>
   );
+  return esEnlacePresupuesto(href) ? <SoloConPresupuestos>{link}</SoloConPresupuestos> : link;
 }
 
 export function CtaButton({
