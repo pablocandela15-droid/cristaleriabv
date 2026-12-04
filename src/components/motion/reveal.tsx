@@ -2,6 +2,7 @@
 
 import { motion, type HTMLMotionProps, type Variants } from "motion/react";
 import { cn } from "@/lib/utils";
+import { REVEAL_DURATION, REVEAL_VIEWPORT, useRevealDelay } from "@/components/motion/scroll-timing";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
@@ -15,12 +16,14 @@ type RevealProps = HTMLMotionProps<"div"> & {
 
 /** Aparición suave (fade + subida + desenfoque) al entrar en pantalla. */
 export function Reveal({ delay = 0, y = 24, blur = true, className, children, ...props }: RevealProps) {
+  const efectivo = useRevealDelay(delay);
   return (
     <motion.div
+      data-reveal
       initial={{ opacity: 0, y, filter: blur ? "blur(8px)" : "blur(0px)" }}
       whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-      viewport={{ once: true, margin: "0px 0px -10% 0px" }}
-      transition={{ duration: 0.7, delay, ease: EASE }}
+      viewport={REVEAL_VIEWPORT}
+      transition={{ duration: REVEAL_DURATION, delay: efectivo, ease: EASE }}
       className={className}
       {...props}
     >
@@ -31,17 +34,17 @@ export function Reveal({ delay = 0, y = 24, blur = true, className, children, ..
 
 const groupVariants: Variants = {
   hidden: {},
-  show: (stagger: number = 0.08) => ({ transition: { staggerChildren: stagger } }),
+  show: (stagger: number = 0.06) => ({ transition: { staggerChildren: stagger } }),
 };
 
 const itemVariants: Variants = {
   hidden: { opacity: 0, y: 20, filter: "blur(6px)" },
-  show: { opacity: 1, y: 0, filter: "blur(0px)", transition: { duration: 0.6, ease: EASE } },
+  show: { opacity: 1, y: 0, filter: "blur(0px)", transition: { duration: 0.4, ease: EASE } },
 };
 
 /** Contenedor que escalona la aparición de sus `RevealItem`. */
 export function RevealGroup({
-  stagger = 0.08,
+  stagger = 0.06,
   className,
   children,
   ...props
@@ -52,7 +55,7 @@ export function RevealGroup({
       custom={stagger}
       initial="hidden"
       whileInView="show"
-      viewport={{ once: true, margin: "0px 0px -10% 0px" }}
+      viewport={REVEAL_VIEWPORT}
       className={className}
       {...props}
     >
@@ -63,7 +66,7 @@ export function RevealGroup({
 
 export function RevealItem({ className, children, ...props }: HTMLMotionProps<"div">) {
   return (
-    <motion.div variants={itemVariants} className={cn(className)} {...props}>
+    <motion.div data-reveal variants={itemVariants} className={cn(className)} {...props}>
       {children}
     </motion.div>
   );

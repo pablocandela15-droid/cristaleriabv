@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { MessageCircle } from "lucide-react";
 import { ChatWidget } from "@/components/chat/chat-widget";
@@ -15,6 +16,22 @@ export function FloatingActions() {
   // En la calculadora, en móvil y tablet, la barra inferior de precio ocupa ese
   // espacio y los botones taparían opciones: se muestran solo en escritorio.
   const inCalculator = pathname.startsWith("/presupuesto");
+  // En la portada, en móvil y tablet (<1024px), no tapan el hero: aparecen al bajar un poco.
+  const enPortada = pathname === "/";
+  const [haBajado, setHaBajado] = useState(false);
+  useEffect(() => {
+    if (!enPortada) return;
+    const comprobar = () => setHaBajado(window.scrollY > window.innerHeight * 0.35);
+    comprobar();
+    window.addEventListener("scroll", comprobar, { passive: true });
+    return () => window.removeEventListener("scroll", comprobar);
+  }, [enPortada]);
+  const ocultosEnHero = enPortada && !haBajado;
+  // Solo por debajo de lg: en escritorio siempre se ven.
+  const aparicion = cn(
+    "transition-[opacity,transform,visibility] duration-300",
+    ocultosEnHero && "max-lg:invisible max-lg:translate-y-4 max-lg:opacity-0",
+  );
 
   return (
     <>
@@ -25,8 +42,9 @@ export function FloatingActions() {
         aria-label="Escríbenos por WhatsApp"
         data-zona="flotante"
         className={cn(
-          "fixed bottom-4 left-4 z-40 size-14 place-items-center rounded-full bg-whatsapp text-white shadow-[0_12px_30px_-10px_rgb(31_143_78/0.7)] transition-transform duration-300 hover:scale-105 sm:bottom-6 sm:left-6 print:hidden",
+          "fixed bottom-4 left-4 z-40 size-14 place-items-center rounded-full bg-whatsapp text-white shadow-[0_12px_30px_-10px_rgb(31_143_78/0.7)] hover:scale-105 sm:bottom-6 sm:left-6 print:hidden",
           inCalculator ? "hidden lg:grid" : "grid",
+          aparicion,
         )}
       >
         <MessageCircle aria-hidden className="size-6" />
@@ -36,6 +54,7 @@ export function FloatingActions() {
           className={cn(
             "pointer-events-none fixed bottom-4 right-4 z-40 sm:bottom-6 sm:right-6 land:bottom-4 land:right-4 print:hidden",
             inCalculator && "hidden lg:block",
+            aparicion,
           )}
         >
           <ChatWidget />

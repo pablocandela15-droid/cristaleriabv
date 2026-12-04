@@ -2,6 +2,7 @@
 
 import { motion, useReducedMotion } from "motion/react";
 import { Fragment, type ElementType, type ReactNode } from "react";
+import { REVEAL_VIEWPORT, useIsCompact, useRevealDelay } from "@/components/motion/scroll-timing";
 
 type Part = string | { em: string };
 
@@ -19,6 +20,9 @@ type TextRevealProps = {
  */
 export function TextReveal({ parts, as: Tag = "h2", className, delay = 0 }: TextRevealProps) {
   const reduce = useReducedMotion();
+  const base = useRevealDelay(delay);
+  // Entre palabra y palabra: más corto en móvil para que el título no vaya por detrás del scroll.
+  const paso = useIsCompact() ? 0.03 : 0.05;
   let index = 0;
 
   const words: ReactNode[] = parts.flatMap((part, p) => {
@@ -32,11 +36,12 @@ export function TextReveal({ parts, as: Tag = "h2", className, delay = 0 }: Text
         const node = (
           <motion.span
             key={`${p}-${w}`}
+            data-reveal
             className="inline-block will-change-transform"
             initial={reduce ? false : { opacity: 0, y: "0.35em", filter: "blur(10px)" }}
             whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-            viewport={{ once: true, margin: "0px 0px -8% 0px" }}
-            transition={{ duration: 0.65, delay: delay + i * 0.06, ease: [0.22, 1, 0.36, 1] }}
+            viewport={REVEAL_VIEWPORT}
+            transition={{ duration: 0.5, delay: base + i * paso, ease: [0.22, 1, 0.36, 1] }}
           >
             {isEm ? <em className="font-serif font-normal italic text-navy-700">{word}</em> : word}
           </motion.span>

@@ -505,8 +505,8 @@ export function IsoHouse({ className }: { className?: string }) {
       </motion.div>
 
       {/* Contador y acciones */}
-      <div className="relative z-10 mx-auto -mt-2 flex max-w-md flex-col items-center gap-3 sm:-mt-4">
-        <div className="glass flex w-full items-center gap-3 rounded-2xl px-4 py-3 text-navy-950">
+      <div className="relative z-10 mx-auto -mt-2 flex max-w-md flex-col items-center gap-1 sm:-mt-4 lg:gap-3 land:gap-3">
+        <div className="glass order-2 flex w-full items-center gap-3 rounded-2xl px-4 py-3 text-navy-950 lg:order-1 land:order-1">
           <div className="min-w-0 flex-1">
             <p className="flex items-center justify-between gap-2 text-[13px]">
               <span className="font-medium" aria-live="polite">
@@ -550,6 +550,8 @@ export function IsoHouse({ className }: { className?: string }) {
             </button>
           )}
         </div>
+        {/* En móvil, «¿Calculamos…?» y la pista van encima del contador, pegados al edificio */}
+        <div className="order-1 lg:order-2 land:order-2">
         <AnimatePresence mode="wait" initial={false}>
           {complete && presupuestos ? (
             <motion.div key="cta" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
@@ -575,6 +577,7 @@ export function IsoHouse({ className }: { className?: string }) {
             </motion.p>
           )}
         </AnimatePresence>
+        </div>
       </div>
     </div>
   );
