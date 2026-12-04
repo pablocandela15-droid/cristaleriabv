@@ -32,7 +32,7 @@ export function FloatingActions() {
       </a>
       <div
         className={cn(
-          "pointer-events-none fixed bottom-4 right-4 z-40 sm:bottom-6 sm:right-6 print:hidden",
+          "pointer-events-none fixed bottom-4 right-4 z-40 sm:bottom-6 sm:right-6 land:bottom-4 land:right-4 print:hidden",
           inCalculator && "hidden lg:block",
         )}
       >
