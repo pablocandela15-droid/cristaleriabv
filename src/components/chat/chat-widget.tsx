@@ -425,7 +425,7 @@ export function ChatWidget() {
         aria-expanded={open}
         aria-label={open ? "Cerrar asistente virtual" : "Abrir asistente virtual"}
         className={cn(
-          "glass-dark pointer-events-auto flex min-h-14 cursor-pointer items-center gap-3 rounded-full p-2 text-left text-cream-100 shadow-[0_16px_40px_-16px_rgb(6_26_46/0.7)] transition-opacity sm:pr-5",
+          "glass-dark pointer-events-auto flex min-h-14 cursor-pointer items-center gap-3 rounded-full p-2 text-left text-cream-100 shadow-[0_16px_40px_-16px_rgb(6_26_46/0.7)] transition-opacity sm:pr-5 land:pr-2",
           open && "pointer-events-none opacity-0",
         )}
         whileHover={{ y: -2 }}
@@ -434,7 +434,7 @@ export function ChatWidget() {
           <Bot aria-hidden className="size-5" />
           <span className="absolute -right-0.5 -top-0.5 size-3 rounded-full border-2 border-navy-900 bg-emerald-400" />
         </span>
-        <span className="hidden sm:block">
+        <span className="hidden sm:block land:hidden">
           <span className="block text-sm font-medium leading-tight">Asistente virtual</span>
           <span className="block text-xs text-cream-100/70">¿Dudas sobre cristales?</span>
         </span>

@@ -176,12 +176,12 @@ async function ServiceContent({ params }: { params: PageProps<"/servicios/[slug]
       <section className="pb-16 sm:pb-24 lg:pb-28">
         <div className="container-site">
           <h2 className="text-2xl font-medium sm:text-3xl">Otros servicios</h2>
-          <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {others.map((s) => (
               <Link
                 key={s.slug}
                 href={`/servicios/${s.slug}`}
-                className="group flex items-center gap-3 rounded-2xl border border-navy-900/10 bg-cream-50 p-4 transition-colors hover:border-navy-900/30"
+                className="group flex min-w-0 items-center gap-3 rounded-2xl border border-navy-900/10 bg-cream-50 p-4 transition-colors hover:border-navy-900/30"
               >
                 <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-navy-900 text-cream-200">
                   <ServiceIcon slug={s.slug} className="size-5" />

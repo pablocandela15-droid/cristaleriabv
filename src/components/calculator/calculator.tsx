@@ -171,7 +171,7 @@ function CalculatorInner({ initial }: { initial: CategoryId | null }) {
     <div ref={topRef} className="scroll-mt-28" data-zona="calculadora">
       {/* Indicador de pasos */}
       <nav aria-label="Pasos de la calculadora" className="mb-8 print:hidden">
-        <ol className="flex items-center gap-2 overflow-x-auto pb-1 sm:gap-3">
+        <ol className="relative flex items-center gap-2 overflow-x-auto pb-1 sm:gap-3">
           {STEPS.map((label, i) => {
             const done = i < step;
             const current = i === step;
