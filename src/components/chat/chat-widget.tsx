@@ -4,20 +4,23 @@ import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowUp, Bot, Sparkles, X } from "lucide-react";
+import { ArrowUp, Bot, FileText, Sparkles, X } from "lucide-react";
 import { callFunction, chatIA } from "@/lib/backend";
 import { localAnswer } from "@/components/chat/local-answer";
 import { registrar } from "@/lib/actividad";
-import { useWeb } from "@/components/site/web-provider";
+import { useSecciones, useWeb } from "@/components/site/web-provider";
+import { categoriaDeProducto, leerProducto, precioDeProducto, urlPresupuesto, type ProductoChat } from "@/lib/pricing/desde-producto";
+import { usePricing } from "@/lib/pricing/use-pricing";
 import { whatsappLink } from "@/content/site";
 import { cn } from "@/lib/utils";
 import { cargarCatalogo } from "@/lib/simulador";
 
 /**
  * Foto que manda `web-chat` cuando el cliente pide o describe una mampara. De un catálogo llega solo la foto (el
- * `alt` es para lectores de pantalla); de un book de Panel › Web › Fotos, también su título.
+ * `alt` es para lectores de pantalla); de un book de Panel › Web › Fotos, también su título. `producto` (referencia,
+ * acabados, medidas…) no se enseña: sirve para «Pedir presupuesto» con ese producto ya cargado en la calculadora.
  */
-type FotoChat = { id: string; url: string; alt: string; titulo?: string; ancho?: number; alto?: number };
+type FotoChat = { id: string; url: string; alt: string; titulo?: string; ancho?: number; alto?: number; producto?: ProductoChat };
 type Msg = { role: "user" | "assistant"; content: string; fotos?: FotoChat[] };
 
 const esFotoChat = (f: unknown): f is FotoChat => {
@@ -57,14 +60,13 @@ const sinOptimizar = (f: FotoChat) => f.url.startsWith("/conocimiento/");
  * de catálogo son verticales o casi cuadradas); al tocar una, se ve entera y en grande.
  */
 function FotosRespuesta({
-  fotos,
-  onAbrir,
-  onCargada,
-  enSimulador,
+  fotos, onAbrir, onCargada, presupuestoDe, onPresupuesto, enSimulador,
 }: {
   fotos: FotoChat[];
   onAbrir: (f: FotoChat) => void;
   onCargada: () => void;
+  presupuestoDe: (f: FotoChat) => string | null;
+  onPresupuesto: () => void;
   /** Fotos del catálogo que se pueden probar en el simulador «Así quedará tu baño» (si está encendido). */
   enSimulador: Set<string>;
 }) {
@@ -90,17 +92,51 @@ function FotosRespuesta({
             />
           </button>
           {f.titulo && <p className="px-2 py-1.5 text-[12.5px] leading-snug text-ink">{f.titulo}</p>}
-          {enSimulador.has(f.id) && (
-            <Link
-              href={`/simulador?foto=${encodeURIComponent(f.id)}`}
-              className="flex min-h-11 items-center gap-1.5 border-t border-navy-900/8 px-2 text-[12.5px] font-medium text-navy-700 hover:bg-cream-100"
-            >
-              <Sparkles aria-hidden className="size-3.5 shrink-0" /> Probar en mi baño
-            </Link>
-          )}
+          <BotonPresupuesto href={presupuestoDe(f)} onClick={onPresupuesto} compacto />
+          <BotonSimulador fotoId={f.id} enSimulador={enSimulador} compacto />
         </li>
       ))}
     </ul>
+  );
+}
+
+/** «Probar en mi baño»: abre el simulador con esa mampara elegida. Solo para fotos que admite (y si está encendido). */
+function BotonSimulador({ fotoId, enSimulador, compacto }: { fotoId: string; enSimulador: Set<string>; compacto?: boolean }) {
+  if (!enSimulador.has(fotoId)) return null;
+  return (
+    <Link
+      href={`/simulador?foto=${encodeURIComponent(fotoId)}`}
+      className={cn(
+        "flex min-h-11 cursor-pointer items-center justify-center gap-1.5 font-medium transition-colors",
+        compacto
+          ? "border-t border-navy-900/8 px-2 text-[13px] text-navy-700 hover:bg-cream-200/50"
+          : "rounded-full border border-cream-200/40 px-5 text-sm text-cream-100 hover:bg-cream-200/10",
+      )}
+    >
+      <Sparkles aria-hidden className="size-4 shrink-0" />
+      Probar en mi baño
+    </Link>
+  );
+}
+
+/** «Pedir presupuesto» de una foto: lleva a la calculadora con ese producto ya cargado. Sin enlace, no se pinta. */
+function BotonPresupuesto({ href, onClick, compacto, precio }: { href: string | null; onClick: () => void; compacto?: boolean; precio?: string }) {
+  if (!href) return null;
+  return (
+    <Link
+      href={href}
+      onClick={onClick}
+      className={cn(
+        "flex min-h-11 cursor-pointer items-center justify-center gap-1.5 font-medium transition-colors",
+        compacto
+          ? "border-t border-navy-900/8 px-2 text-[13px] text-navy-900 hover:bg-cream-200/50"
+          : "rounded-full bg-cream-200 px-5 text-sm text-navy-900 hover:bg-cream-100",
+      )}
+    >
+      <FileText aria-hidden className="size-4 shrink-0" />
+      {compacto ? "Pedir presupuesto" : "Pedir presupuesto de esta"}
+      {precio && <span className="font-normal opacity-75">· {precio}</span>}
+    </Link>
   );
 }
 
@@ -170,6 +206,8 @@ function useEsMovil() {
 
 export function ChatWidget() {
   const web = useWeb();
+  const { presupuestos } = useSecciones();
+  const { precios, categorias } = usePricing();
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<Msg[]>([WELCOME]);
   const [input, setInput] = useState("");
@@ -233,6 +271,21 @@ export function ChatWidget() {
     return () => window.removeEventListener("keydown", onKey);
   }, [open]);
 
+  // «Pedir presupuesto» solo con la sección de presupuestos encendida y si el producto es de un servicio de la calculadora.
+  const presupuestoDe = (f: FotoChat) => (presupuestos && f.producto ? urlPresupuesto(f.producto, f.url, categorias) : null);
+  function precioDe(f: FotoChat) {
+    const id = presupuestos && f.producto ? categoriaDeProducto(f.producto, categorias) : null;
+    const p = id ? precioDeProducto(f.producto!, categorias[id], precios) : null;
+    if (!p) return undefined;
+    const importe = `${p.total.toLocaleString("es-ES")} €`;
+    return p.desde ? `desde ${importe}` : `${importe} (${p.ancho} cm)`;
+  }
+  function alPedirPresupuesto() {
+    registrar("chat", { accion: "presupuesto" });
+    setFotoGrande(null);
+    setOpen(false);
+  }
+
   async function send(text: string) {
     const content = text.trim();
     if (!content || loading) return;
@@ -254,7 +307,8 @@ export function ChatWidget() {
           { messages: next.slice(-10).map(({ role, content: c }) => ({ role, content: c })), page: window.location.pathname, fotos_vistas: vistas },
           AbortSignal.timeout(30_000),
         );
-        fotos = (Array.isArray(res.fotos) ? res.fotos : []).filter(esFotoChat).slice(0, 4);
+        fotos = (Array.isArray(res.fotos) ? res.fotos : []).filter(esFotoChat).slice(0, 4)
+          .map((f) => ({ ...f, producto: leerProducto(f.producto) }));
         if (fotos.length && !simuladorPedido.current) {
           simuladorPedido.current = true;
           cargarCatalogo(AbortSignal.timeout(15_000))
@@ -350,6 +404,8 @@ export function ChatWidget() {
                     <FotosRespuesta
                       fotos={m.fotos}
                       onAbrir={setFotoGrande}
+                      presupuestoDe={presupuestoDe}
+                      onPresupuesto={alPedirPresupuesto}
                       enSimulador={enSimulador}
                       // Las fotos llegan después del texto: al cargar la de la última respuesta, se baja hasta ellas.
                       onCargada={() => i === messages.length - 1 && listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: "smooth" })}
@@ -413,6 +469,12 @@ export function ChatWidget() {
                   />
                 </div>
                 {fotoGrande.titulo && <p className="pt-2 text-center text-sm text-cream-100">{fotoGrande.titulo}</p>}
+                {(presupuestoDe(fotoGrande) || enSimulador.has(fotoGrande.id)) && (
+                  <div className="flex shrink-0 flex-wrap justify-center gap-2 pt-3 pb-[env(safe-area-inset-bottom)]" onClick={(e) => e.stopPropagation()}>
+                    <BotonPresupuesto href={presupuestoDe(fotoGrande)} onClick={alPedirPresupuesto} precio={precioDe(fotoGrande)} />
+                    <BotonSimulador fotoId={fotoGrande.id} enSimulador={enSimulador} />
+                  </div>
+                )}
               </div>
             )}
 

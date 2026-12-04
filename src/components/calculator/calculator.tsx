@@ -38,6 +38,7 @@ import {
   type Values,
 } from "@/lib/pricing/categories";
 import { buildQuoteMessage, deliveryLabels, selectedOptions, type Delivery } from "@/lib/pricing/message";
+import { productoDeUrl, type ProductoElegido } from "@/lib/pricing/desde-producto";
 import { usePricing } from "@/lib/pricing/use-pricing";
 import { quoteRequestsEnabled } from "@/lib/requests";
 import { registrarCalculadora } from "@/lib/actividad";
@@ -62,18 +63,20 @@ function modelAvailable(def: CategoryDef, values: Values) {
 
 /**
  * Punto de entrada: lee ?servicio= y monta la calculadora con ese servicio
- * preseleccionado (si está visible). La `key` fuerza un estado limpio si cambia
- * el parámetro.
+ * preseleccionado (si está visible). Si llega un producto elegido en el chat
+ * (?ref=…&foto=…&c.<campo>=…, ver lib/pricing/desde-producto), lo carga ya
+ * configurado. La `key` fuerza un estado limpio si cambian los parámetros.
  */
 export function Calculator() {
   const params = useSearchParams();
-  const { activas } = usePricing();
+  const { activas, categorias } = usePricing();
   const s = params.get("servicio");
   const initial = s && (activas as string[]).includes(s) ? (s as CategoryId) : null;
-  return <CalculatorInner key={initial ?? "none"} initial={initial} />;
+  const producto = initial ? productoDeUrl(params, categorias[initial]) : null;
+  return <CalculatorInner key={`${initial ?? "none"}|${producto ? params.toString() : ""}`} initial={initial} producto={producto} />;
 }
 
-function CalculatorInner({ initial }: { initial: CategoryId | null }) {
+function CalculatorInner({ initial, producto }: { initial: CategoryId | null; producto: ProductoElegido | null }) {
   const { precios: config, categorias: categories, activas } = usePricing();
   const { site } = useWeb();
   const topRef = useRef<HTMLDivElement>(null);
@@ -81,7 +84,9 @@ function CalculatorInner({ initial }: { initial: CategoryId | null }) {
   const [catId, setCatId] = useState<CategoryId | null>(initial);
   const [mode, setMode] = useState<"medida" | "modelos">("medida");
   const [modelId, setModelId] = useState<string | null>(null);
-  const [values, setValues] = useState<Values>(() => (initial ? { ...categories[initial].defaults } : {}));
+  const [values, setValues] = useState<Values>(() => (initial ? { ...categories[initial].defaults, ...producto?.valores } : {}));
+  // Producto elegido en el chat: se enseña y va como «Modelo» en la solicitud mientras no se cambie de servicio.
+  const [elegido, setElegido] = useState<ProductoElegido | null>(producto);
   const [step, setStep] = useState(initial ? 1 : 0);
   const [showErrors, setShowErrors] = useState(false);
   const [travel, setTravel] = useState<TravelResult | null>(null);
@@ -93,6 +98,7 @@ function CalculatorInner({ initial }: { initial: CategoryId | null }) {
   const quote = useMemo(() => (def ? def.quote(values, config) : null), [def, values, config]);
   const models = useMemo(() => mamparaModels.filter((m) => modelAvailable(categories.mamparas, m.values)), [categories]);
   const model = models.find((m) => m.id === modelId);
+  const nombreModelo = model?.name ?? (elegido && catId === initial ? elegido.referencia : undefined);
 
   function scrollTop() {
     requestAnimationFrame(() => topRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
@@ -103,6 +109,11 @@ function CalculatorInner({ initial }: { initial: CategoryId | null }) {
   useEffect(() => {
     registrarCalculadora("inicio", { categoria: initial, paso: initial ? 2 : 1 });
   }, [initial]);
+
+  // Llega del chat con un producto: directo a la calculadora (en el móvil, la cabecera de la página lo dejaría fuera).
+  useEffect(() => {
+    if (producto) requestAnimationFrame(() => topRef.current?.scrollIntoView({ block: "start" }));
+  }, [producto === null]); // eslint-disable-line react-hooks/exhaustive-deps
 
   function go(next: number, categoria: CategoryId | null = catId) {
     if (next !== step) {
@@ -118,6 +129,7 @@ function CalculatorInner({ initial }: { initial: CategoryId | null }) {
     setCatId(id);
     setValues({ ...categories[id].defaults });
     setModelId(null);
+    setElegido(null);
     if (!keepMode) setMode("medida");
     setShowErrors(false);
     go(1, id);
@@ -159,7 +171,7 @@ function CalculatorInner({ initial }: { initial: CategoryId | null }) {
           def,
           values,
           quote,
-          model: model?.name,
+          model: nombreModelo,
           travel,
           delivery: step >= 2 ? delivery : undefined,
           envio: config.entrega.envio,
@@ -312,6 +324,29 @@ function CalculatorInner({ initial }: { initial: CategoryId | null }) {
                     </div>
                   )}
 
+                  {elegido && catId === initial && (
+                    <div className="mt-5 flex items-center gap-4 rounded-2xl border border-gold-600/30 bg-cream-50 p-3 sm:p-4">
+                      {elegido.foto && (
+                        <Image
+                          src={elegido.foto}
+                          alt=""
+                          width={64}
+                          height={80}
+                          unoptimized
+                          className="h-20 w-16 shrink-0 rounded-lg border border-navy-900/10 bg-white object-cover"
+                        />
+                      )}
+                      <div className="min-w-0">
+                        <p className="eyebrow">Elegido en el chat</p>
+                        <p className="mt-1 break-words font-heading text-lg font-medium leading-tight text-navy-900">{elegido.referencia}</p>
+                        <p className="mt-1 text-sm leading-snug text-ink-soft">
+                          Hemos rellenado la configuración con este modelo.{" "}
+                          {values.ancho ? "Revisa las medidas y continúa." : "Solo te falta poner el ancho del hueco."}
+                        </p>
+                      </div>
+                    </div>
+                  )}
+
                   {catId === "mamparas" && mode === "modelos" && models.length > 0 ? (
                     <div className="mt-6">
                       <p className="text-ink-soft">
@@ -452,7 +487,7 @@ function CalculatorInner({ initial }: { initial: CategoryId | null }) {
                   <section className="rounded-2xl border border-navy-900/10 bg-cream-50/80 p-5 sm:p-6">
                     <h3 className="font-heading text-lg font-medium">
                       {def.name}
-                      {model && <span className="text-ink-soft"> · {model.name}</span>}
+                      {nombreModelo && <span className="text-ink-soft"> · {nombreModelo}</span>}
                     </h3>
                     <dl className="mt-4 grid gap-x-6 gap-y-2 text-[15px] sm:grid-cols-2">
                       {selectedOptions(def, values).map((o) => (
