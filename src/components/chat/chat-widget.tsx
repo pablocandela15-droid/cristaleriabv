@@ -3,19 +3,23 @@
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import Image from "next/image";
-import { ArrowUp, Bot, X } from "lucide-react";
+import Link from "next/link";
+import { ArrowUp, Bot, FileText, X } from "lucide-react";
 import { callFunction, chatIA } from "@/lib/backend";
 import { localAnswer } from "@/components/chat/local-answer";
 import { registrar } from "@/lib/actividad";
-import { useWeb } from "@/components/site/web-provider";
+import { useSecciones, useWeb } from "@/components/site/web-provider";
+import { categoriaDeProducto, leerProducto, precioDeProducto, urlPresupuesto, type ProductoChat } from "@/lib/pricing/desde-producto";
+import { usePricing } from "@/lib/pricing/use-pricing";
 import { whatsappLink } from "@/content/site";
 import { cn } from "@/lib/utils";
 
 /**
  * Foto que manda `web-chat` cuando el cliente pide o describe una mampara. De un catálogo llega solo la foto (el
- * `alt` es para lectores de pantalla); de un book de Panel › Web › Fotos, también su título.
+ * `alt` es para lectores de pantalla); de un book de Panel › Web › Fotos, también su título. `producto` (referencia,
+ * acabados, medidas…) no se enseña: sirve para «Pedir presupuesto» con ese producto ya cargado en la calculadora.
  */
-type FotoChat = { id: string; url: string; alt: string; titulo?: string; ancho?: number; alto?: number };
+type FotoChat = { id: string; url: string; alt: string; titulo?: string; ancho?: number; alto?: number; producto?: ProductoChat };
 type Msg = { role: "user" | "assistant"; content: string; fotos?: FotoChat[] };
 
 const esFotoChat = (f: unknown): f is FotoChat => {
@@ -54,7 +58,15 @@ const sinOptimizar = (f: FotoChat) => f.url.startsWith("/conocimiento/");
  * Fotos debajo de la respuesta: dos columnas a todo el ancho, todas con la misma forma (4:5, casi sin recortar: las
  * de catálogo son verticales o casi cuadradas); al tocar una, se ve entera y en grande.
  */
-function FotosRespuesta({ fotos, onAbrir, onCargada }: { fotos: FotoChat[]; onAbrir: (f: FotoChat) => void; onCargada: () => void }) {
+function FotosRespuesta({
+  fotos, onAbrir, onCargada, presupuestoDe, onPresupuesto,
+}: {
+  fotos: FotoChat[];
+  onAbrir: (f: FotoChat) => void;
+  onCargada: () => void;
+  presupuestoDe: (f: FotoChat) => string | null;
+  onPresupuesto: () => void;
+}) {
   return (
     <ul className="mt-2 grid w-full grid-cols-2 gap-2" aria-label="Fotos de ejemplo">
       {fotos.map((f) => (
@@ -77,9 +89,31 @@ function FotosRespuesta({ fotos, onAbrir, onCargada }: { fotos: FotoChat[]; onAb
             />
           </button>
           {f.titulo && <p className="px-2 py-1.5 text-[12.5px] leading-snug text-ink">{f.titulo}</p>}
+          <BotonPresupuesto href={presupuestoDe(f)} onClick={onPresupuesto} compacto />
         </li>
       ))}
     </ul>
+  );
+}
+
+/** «Pedir presupuesto» de una foto: lleva a la calculadora con ese producto ya cargado. Sin enlace, no se pinta. */
+function BotonPresupuesto({ href, onClick, compacto, precio }: { href: string | null; onClick: () => void; compacto?: boolean; precio?: string }) {
+  if (!href) return null;
+  return (
+    <Link
+      href={href}
+      onClick={onClick}
+      className={cn(
+        "flex min-h-11 cursor-pointer items-center justify-center gap-1.5 font-medium transition-colors",
+        compacto
+          ? "border-t border-navy-900/8 px-2 text-[13px] text-navy-900 hover:bg-cream-200/50"
+          : "rounded-full bg-cream-200 px-5 text-sm text-navy-900 hover:bg-cream-100",
+      )}
+    >
+      <FileText aria-hidden className="size-4 shrink-0" />
+      {compacto ? "Pedir presupuesto" : "Pedir presupuesto de esta"}
+      {precio && <span className="font-normal opacity-75">· {precio}</span>}
+    </Link>
   );
 }
 
@@ -149,6 +183,8 @@ function useEsMovil() {
 
 export function ChatWidget() {
   const web = useWeb();
+  const { presupuestos } = useSecciones();
+  const { precios, categorias } = usePricing();
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<Msg[]>([WELCOME]);
   const [input, setInput] = useState("");
@@ -209,6 +245,21 @@ export function ChatWidget() {
     return () => window.removeEventListener("keydown", onKey);
   }, [open]);
 
+  // «Pedir presupuesto» solo con la sección de presupuestos encendida y si el producto es de un servicio de la calculadora.
+  const presupuestoDe = (f: FotoChat) => (presupuestos && f.producto ? urlPresupuesto(f.producto, f.url, categorias) : null);
+  function precioDe(f: FotoChat) {
+    const id = presupuestos && f.producto ? categoriaDeProducto(f.producto, categorias) : null;
+    const p = id ? precioDeProducto(f.producto!, categorias[id], precios) : null;
+    if (!p) return undefined;
+    const importe = `${p.total.toLocaleString("es-ES")} €`;
+    return p.desde ? `desde ${importe}` : `${importe} (${p.ancho} cm)`;
+  }
+  function alPedirPresupuesto() {
+    registrar("chat", { accion: "presupuesto" });
+    setFotoGrande(null);
+    setOpen(false);
+  }
+
   async function send(text: string) {
     const content = text.trim();
     if (!content || loading) return;
@@ -230,7 +281,8 @@ export function ChatWidget() {
           { messages: next.slice(-10).map(({ role, content: c }) => ({ role, content: c })), page: window.location.pathname, fotos_vistas: vistas },
           AbortSignal.timeout(30_000),
         );
-        fotos = (Array.isArray(res.fotos) ? res.fotos : []).filter(esFotoChat).slice(0, 4);
+        fotos = (Array.isArray(res.fotos) ? res.fotos : []).filter(esFotoChat).slice(0, 4)
+          .map((f) => ({ ...f, producto: leerProducto(f.producto) }));
         if (res.modo === "ia" && res.reply?.trim()) {
           reply = res.reply.trim();
           codigo = "ia";
@@ -320,6 +372,8 @@ export function ChatWidget() {
                     <FotosRespuesta
                       fotos={m.fotos}
                       onAbrir={setFotoGrande}
+                      presupuestoDe={presupuestoDe}
+                      onPresupuesto={alPedirPresupuesto}
                       // Las fotos llegan después del texto: al cargar la de la última respuesta, se baja hasta ellas.
                       onCargada={() => i === messages.length - 1 && listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: "smooth" })}
                     />
@@ -382,6 +436,11 @@ export function ChatWidget() {
                   />
                 </div>
                 {fotoGrande.titulo && <p className="pt-2 text-center text-sm text-cream-100">{fotoGrande.titulo}</p>}
+                {presupuestoDe(fotoGrande) && (
+                  <div className="flex shrink-0 justify-center pt-3 pb-[env(safe-area-inset-bottom)]" onClick={(e) => e.stopPropagation()}>
+                    <BotonPresupuesto href={presupuestoDe(fotoGrande)} onClick={alPedirPresupuesto} precio={precioDe(fotoGrande)} />
+                  </div>
+                )}
               </div>
             )}
 
