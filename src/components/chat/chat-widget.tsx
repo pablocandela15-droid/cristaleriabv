@@ -44,21 +44,36 @@ function newSessionId() {
 
 type RespuestaChat = { modo?: "ia" | "local"; reply?: string; motivo?: string; aviso?: string; fotos?: unknown };
 
-/** Fotos debajo de la respuesta: dos columnas; al tocar una, se ve en grande. */
+/**
+ * Las fotos de los catálogos (/conocimiento/…) ya son WebP pequeños: se sirven tal cual. Pasarlas por el optimizador
+ * de Next las volvía a comprimir (y a veces a un tamaño menor), y se veían borrosas. Las de los books sí se optimizan.
+ */
+const sinOptimizar = (f: FotoChat) => f.url.startsWith("/conocimiento/");
+
+/**
+ * Fotos debajo de la respuesta: dos columnas a todo el ancho, todas con la misma forma (4:5, casi sin recortar: las
+ * de catálogo son verticales o casi cuadradas); al tocar una, se ve entera y en grande.
+ */
 function FotosRespuesta({ fotos, onAbrir, onCargada }: { fotos: FotoChat[]; onAbrir: (f: FotoChat) => void; onCargada: () => void }) {
   return (
-    <ul className="mt-2 grid max-w-[85%] grid-cols-2 gap-2" aria-label="Fotos de ejemplo">
+    <ul className="mt-2 grid w-full grid-cols-2 gap-2" aria-label="Fotos de ejemplo">
       {fotos.map((f) => (
         <li key={f.id} className="overflow-hidden rounded-xl border border-navy-900/8 bg-white">
-          <button type="button" onClick={() => onAbrir(f)} className="block w-full cursor-zoom-in" aria-label={`Ver en grande: ${f.titulo ?? f.alt}`}>
+          <button
+            type="button"
+            onClick={() => onAbrir(f)}
+            className="block min-h-11 w-full cursor-zoom-in"
+            aria-label={`Ver en grande: ${f.titulo ?? f.alt}`}
+          >
             <Image
               src={f.url}
               alt={f.alt}
               width={f.ancho ?? 300}
               height={f.alto ?? 400}
-              sizes="180px"
+              unoptimized={sinOptimizar(f)}
+              sizes="(min-width: 640px) 180px, 50vw"
               onLoad={onCargada}
-              className="aspect-[3/4] w-full object-cover"
+              className="aspect-[4/5] h-auto w-full object-cover"
             />
           </button>
           {f.titulo && <p className="px-2 py-1.5 text-[12.5px] leading-snug text-ink">{f.titulo}</p>}
@@ -92,6 +107,46 @@ function ConEnlaces({ texto }: { texto: string }) {
  * apagado, se pasa de un límite o falla, responde en local con las preguntas
  * frecuentes (las del panel si las hay), como antes.
  */
+/**
+ * Alto y posición de la parte visible de la pantalla (sin el teclado). En móvil el chat ocupa justo eso: en iOS el
+ * teclado no encoge la página (ni con dvh), así que un panel fijo abajo quedaba tapado o desplazado al escribir. Con
+ * visualViewport funciona igual en iOS (Safari) y Android (Chrome), que con el teclado abierto encogen solo la vista.
+ */
+function useVistaVisible(activo: boolean) {
+  const [vista, setVista] = useState<{ alto: number; arriba: number } | null>(null);
+  useEffect(() => {
+    const vv = typeof window !== "undefined" ? window.visualViewport : null;
+    if (!activo || !vv) return;
+    let marco = 0;
+    const medir = () => {
+      cancelAnimationFrame(marco);
+      marco = requestAnimationFrame(() => setVista({ alto: Math.round(vv.height), arriba: Math.round(vv.offsetTop) }));
+    };
+    medir();
+    vv.addEventListener("resize", medir);
+    vv.addEventListener("scroll", medir);
+    return () => {
+      cancelAnimationFrame(marco);
+      vv.removeEventListener("resize", medir);
+      vv.removeEventListener("scroll", medir);
+    };
+  }, [activo]);
+  return activo ? vista : null;
+}
+
+/** ¿Pantalla de móvil? (por debajo de `sm`, donde el chat pasa a pantalla completa). */
+function useEsMovil() {
+  const [movil, setMovil] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 639.98px)");
+    const cambiar = () => setMovil(mq.matches);
+    cambiar();
+    mq.addEventListener("change", cambiar);
+    return () => mq.removeEventListener("change", cambiar);
+  }, []);
+  return movil;
+}
+
 export function ChatWidget() {
   const web = useWeb();
   const [open, setOpen] = useState(false);
@@ -102,6 +157,29 @@ export function ChatWidget() {
   const sessionId = useRef<string>("");
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const movil = useEsMovil();
+  const vista = useVistaVisible(open && movil);
+
+  // En móvil, con el chat abierto, la página de detrás no se mueve (si no, iOS la desplaza al abrir el teclado y el
+  // chat se queda descolocado).
+  useEffect(() => {
+    if (!open || !movil) return;
+    const html = document.documentElement;
+    const antes = { html: html.style.overflow, body: document.body.style.overflow, overscroll: html.style.overscrollBehavior };
+    html.style.overflow = "hidden";
+    document.body.style.overflow = "hidden";
+    html.style.overscrollBehavior = "none";
+    return () => {
+      html.style.overflow = antes.html;
+      document.body.style.overflow = antes.body;
+      html.style.overscrollBehavior = antes.overscroll;
+    };
+  }, [open, movil]);
+
+  // Al abrirse o cerrarse el teclado cambia el alto: se sigue viendo el último mensaje.
+  useEffect(() => {
+    if (vista) listRef.current?.scrollTo({ top: listRef.current.scrollHeight });
+  }, [vista?.alto]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: "smooth" });
@@ -117,7 +195,8 @@ export function ChatWidget() {
 
   useEffect(() => {
     if (!open) return;
-    inputRef.current?.focus();
+    // En pantallas táctiles no se enfoca solo: el teclado taparía medio chat nada más abrirlo.
+    if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) inputRef.current?.focus();
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
       // Con una foto en grande, Escape la cierra a ella primero.
@@ -203,9 +282,11 @@ export function ChatWidget() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 12, scale: 0.97 }}
             transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-            className="pointer-events-auto fixed inset-x-3 bottom-3 z-50 flex max-h-[min(640px,calc(100dvh-1.5rem))] flex-col overflow-hidden rounded-3xl border border-navy-900/10 bg-cream-50/95 shadow-[0_30px_80px_-30px_rgb(6_26_46/0.55)] [backdrop-filter:blur(20px)] sm:inset-x-auto sm:bottom-6 sm:right-6 sm:w-[400px]"
+            // Móvil: pantalla completa, del alto de la parte visible (sin teclado). Escritorio: panel abajo a la derecha.
+            style={movil ? { top: vista?.arriba ?? 0, height: vista ? vista.alto : "100dvh" } : undefined}
+            className="pointer-events-auto fixed inset-x-0 top-0 z-50 flex h-dvh flex-col overflow-hidden bg-cream-50 sm:inset-x-auto sm:top-auto sm:bottom-6 sm:right-6 sm:h-auto sm:max-h-[min(640px,calc(100dvh-3rem))] sm:w-[400px] sm:rounded-3xl sm:border sm:border-navy-900/10 sm:bg-cream-50/95 sm:shadow-[0_30px_80px_-30px_rgb(6_26_46/0.55)] sm:[backdrop-filter:blur(20px)]"
           >
-            <header className="flex items-center gap-3 bg-navy-900 px-4 py-3.5 text-cream-100">
+            <header className="flex shrink-0 items-center gap-3 bg-navy-900 px-4 pb-3.5 pt-[max(0.875rem,env(safe-area-inset-top))] text-cream-100 sm:pt-3.5">
               <span className="grid size-10 place-items-center rounded-full bg-cream-200/10 ring-1 ring-cream-200/25">
                 <Image src="/brand/icon-512.png" alt="" width={28} height={28} />
               </span>
@@ -222,7 +303,7 @@ export function ChatWidget() {
               </button>
             </header>
 
-            <div ref={listRef} className="flex-1 space-y-3 overflow-y-auto px-4 py-4" aria-live="polite">
+            <div ref={listRef} className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-4 py-4" aria-live="polite">
               {messages.map((m, i) => (
                 <div key={i} className={cn("flex flex-col", m.role === "user" ? "items-end" : "items-start")}>
                   <p
@@ -287,14 +368,24 @@ export function ChatWidget() {
                 >
                   <X className="size-5" />
                 </button>
-                <div className="relative min-h-0 flex-1">
-                  <Image src={fotoGrande.url} alt={fotoGrande.alt} fill sizes="400px" className="object-contain" />
+                {/* Como mucho al doble de su tamaño: más grande, una foto de catálogo pequeña se vería borrosa. */}
+                <div className="flex min-h-0 flex-1 items-center justify-center">
+                  <Image
+                    src={fotoGrande.url}
+                    alt={fotoGrande.alt}
+                    width={fotoGrande.ancho ?? 300}
+                    height={fotoGrande.alto ?? 400}
+                    unoptimized={sinOptimizar(fotoGrande)}
+                    sizes="(min-width: 640px) 400px, 100vw"
+                    style={{ maxWidth: fotoGrande.ancho ? `min(100%, ${fotoGrande.ancho * 2}px)` : "100%" }}
+                    className="h-auto max-h-full w-full rounded-lg object-contain"
+                  />
                 </div>
                 {fotoGrande.titulo && <p className="pt-2 text-center text-sm text-cream-100">{fotoGrande.titulo}</p>}
               </div>
             )}
 
-            <div className="border-t border-navy-900/10 bg-cream-50 p-3">
+            <div className="shrink-0 border-t border-navy-900/10 bg-cream-50 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:pb-3">
               <form onSubmit={onSubmit} className="flex items-center gap-2">
                 <label htmlFor="chat-input" className="sr-only">
                   Escribe tu pregunta
@@ -307,7 +398,7 @@ export function ChatWidget() {
                   maxLength={600}
                   placeholder="Escribe tu pregunta…"
                   autoComplete="off"
-                  className="h-12 flex-1 rounded-xl border border-input bg-white px-3.5 text-[15px] text-ink outline-none placeholder:text-ink-soft focus:border-navy-700 focus:ring-2 focus:ring-navy-700/20"
+                  className="h-12 flex-1 rounded-xl border border-input bg-white px-3.5 text-base text-ink outline-none placeholder:text-ink-soft focus:border-navy-700 focus:ring-2 focus:ring-navy-700/20"
                 />
                 <button
                   type="submit"
