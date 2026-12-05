@@ -234,6 +234,8 @@ export function Simulador() {
   const hayDucha = modelos.some((m) => m.ubicacion !== "banera");
   const visibles = modelos.filter((m) => filtro === "todas" || (filtro === "banera" ? m.ubicacion === "banera" : m.ubicacion !== "banera"));
   const fotoMuestra = modelo ? fotoDe(modelo, acabado, vidrio) : undefined;
+  /** La foto de catálogo no está en el acabado elegido (no hay foto de ese color): se avisa encima de la foto. */
+  const otroColor = !!fotoMuestra && !!acabado && fotoMuestra.color !== acabado;
   const textoEspera = PASOS_ESPERA.filter((p) => segundos >= p.desde).at(-1)?.texto ?? PASOS_ESPERA[0].texto;
 
   function ir(p: Paso) {
@@ -555,7 +557,7 @@ export function Simulador() {
             )}
           </AnimatePresence>
           <span className="absolute bottom-3 left-3 rounded-full bg-navy-950/70 px-3 py-1 text-[12.5px] text-cream-100 [backdrop-filter:blur(8px)]">
-            Foto de catálogo
+            {otroColor && fotoMuestra ? `Foto de catálogo · ${nombreAcabado(fotoMuestra.color)}` : "Foto de catálogo"}
           </span>
         </div>
         <div className="flex shrink-0 flex-col gap-4 lg:basis-1/2 lg:justify-center lg:gap-6">
@@ -581,6 +583,12 @@ export function Simulador() {
                 </button>
               ))}
             </div>
+            {otroColor && fotoMuestra && acabado && (
+              <p role="status" className="mt-2 text-[13px] leading-snug text-ink-soft">
+                La foto es en {nombreAcabado(fotoMuestra.color).toLowerCase()}; en tu baño la montaremos en{" "}
+                <strong className="font-medium text-navy-900">{nombreAcabado(acabado).toLowerCase()}</strong>.
+              </p>
+            )}
           </fieldset>
           <fieldset>
             <legend className="text-[14.5px] font-medium text-navy-900">Cristal</legend>
