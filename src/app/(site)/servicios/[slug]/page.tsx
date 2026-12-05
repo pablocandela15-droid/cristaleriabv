@@ -15,7 +15,7 @@ import { services } from "@/content/services";
 import { categories } from "@/lib/pricing/categories";
 import { resolverTarifas } from "@/lib/pricing/tarifas";
 import { leerTarifas, obtenerWeb } from "@/lib/web/datos";
-import { esServicio, faqsPorIndice, trabajosDeServicio } from "@/lib/web/mezclar";
+import { esServicio, trabajosDeServicio } from "@/lib/web/mezclar";
 
 export function generateStaticParams() {
   return services.map((s) => ({ slug: s.slug }));
@@ -33,18 +33,6 @@ export async function generateMetadata(props: PageProps<"/servicios/[slug]">): P
     openGraph: { images: [servicePhotos[s.slug].cover.src] },
   };
 }
-
-/** Preguntas frecuentes más útiles para cada servicio. */
-const faqFor: Record<string, number[]> = {
-  mamparas: [2, 4, 0, 9],
-  espejos: [4, 0, 5, 9],
-  cerramientos: [1, 0, 7, 9],
-  aluminio: [1, 0, 3, 9],
-  barandillas: [6, 2, 3, 9],
-  armarios: [0, 4, 3, 9],
-  domino: [1, 6, 0, 9],
-  otros: [1, 6, 5, 8],
-};
 
 /**
  * El contenido depende del slug (dato de URL), así que va dentro de <Suspense>:
@@ -176,7 +164,8 @@ async function ServiceContent({ params }: { params: PageProps<"/servicios/[slug]
         </div>
       </section>
 
-      <FaqSection items={faqsPorIndice(faqs, faqFor[service.slug] ?? [0, 1, 2, 9])} />
+      {/* Todas las preguntas del panel (Web > Contenido), igual que en la portada. */}
+      <FaqSection items={faqs} />
 
       <section className="pb-16 sm:pb-24 lg:pb-28">
         <div className="container-site">

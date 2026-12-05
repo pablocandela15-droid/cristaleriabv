@@ -142,11 +142,6 @@ export function mezclarFaq(v: unknown, base: Faq[] = defaultFaqs): Faq[] {
   return out.length ? out : base;
 }
 
-/** Preguntas por posición (las elegidas para la home o un servicio), sin huecos si la lista es más corta. */
-export function faqsPorIndice(lista: Faq[], indices: number[], minimo = 4): Faq[] {
-  const elegidas = indices.map((i) => lista[i]).filter((f): f is Faq => Boolean(f));
-  return elegidas.length ? elegidas : lista.slice(0, minimo);
-}
 
 /* ------------------------------------------------------------------ */
 /* imagenes                                                            */
