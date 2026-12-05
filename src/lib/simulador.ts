@@ -8,6 +8,9 @@ import { BackendError, callFunction, isBackendConfigured } from "@/lib/backend";
 
 export type FotoModelo = { id: string; url: string; color: string; vidrio: string; ancho: number | null; alto: number | null };
 
+/** Foto de catálogo recreada en un color del que el catálogo no trae foto (la genera el panel una vez). */
+export type VistaColor = { color: string; url: string; ancho: number | null; alto: number | null };
+
 export type ModeloMampara = {
   id: string;
   nombre: string;
@@ -21,6 +24,7 @@ export type ModeloMampara = {
   acabados: string[];
   vidrios: string[];
   fotos: FotoModelo[];
+  vistas: VistaColor[];
 };
 
 export type Catalogo = { activo: boolean; modelos: ModeloMampara[] };
@@ -85,6 +89,16 @@ export function fotoDe(m: ModeloMampara, acabado?: string | null, vidrio?: strin
   );
 }
 
+/** Lo que se enseña en el paso «Acabado»: la foto real en ese color; si no hay, la recreada; si tampoco, la que haya. */
+export type Muestra = { clave: string; url: string; color: string; recreada: boolean };
+export function muestraDe(m: ModeloMampara, acabado?: string | null, vidrio?: string | null): Muestra | undefined {
+  const real = m.fotos.some((f) => f.color === acabado);
+  const vista = !real && acabado ? m.vistas.find((v) => v.color === acabado) : undefined;
+  if (vista) return { clave: `vista-${vista.color}`, url: vista.url, color: vista.color, recreada: true };
+  const f = fotoDe(m, acabado, vidrio);
+  return f ? { clave: f.id, url: f.url, color: f.color, recreada: false } : undefined;
+}
+
 /** Acabados y vidrios que se pueden elegir: los del modelo, y si no dice nada, los de sus fotos. */
 export function opcionesDe(m: ModeloMampara): { acabados: string[]; vidrios: string[] } {
   const unicos = (xs: string[]) => [...new Set(xs.filter(Boolean))];
@@ -116,6 +130,13 @@ export function leerCatalogo(data: unknown): Catalogo {
       if (!id || !(url.startsWith("/") || url.startsWith("https://"))) return [];
       return [{ id, url, color: texto(f.color), vidrio: texto(f.vidrio), ancho: numero(f.ancho), alto: numero(f.alto) }];
     });
+    const vistas = (Array.isArray(m.vistas) ? m.vistas : []).flatMap((y): VistaColor[] => {
+      const v = (y ?? {}) as Record<string, unknown>;
+      const color = texto(v.color);
+      const url = texto(v.url);
+      if (!color || !url.startsWith("https://")) return [];
+      return [{ color, url, ancho: numero(v.ancho), alto: numero(v.alto) }];
+    });
     const id = texto(m.id);
     if (!id || !fotos.length) return [];
     return [
@@ -132,6 +153,7 @@ export function leerCatalogo(data: unknown): Catalogo {
         acabados: textos(m.acabados),
         vidrios: textos(m.vidrios),
         fotos,
+        vistas,
       },
     ];
   });

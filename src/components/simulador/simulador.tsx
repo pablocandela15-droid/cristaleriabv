@@ -33,6 +33,7 @@ import { cn } from "@/lib/utils";
 import {
   cargarCatalogo,
   fotoDe,
+  muestraDe,
   generar,
   modeloDeFoto,
   MUESTRA_ACABADO,
@@ -233,8 +234,8 @@ export function Simulador() {
   const hayBanera = modelos.some((m) => m.ubicacion === "banera");
   const hayDucha = modelos.some((m) => m.ubicacion !== "banera");
   const visibles = modelos.filter((m) => filtro === "todas" || (filtro === "banera" ? m.ubicacion === "banera" : m.ubicacion !== "banera"));
-  const fotoMuestra = modelo ? fotoDe(modelo, acabado, vidrio) : undefined;
-  /** La foto de catálogo no está en el acabado elegido (no hay foto de ese color): se avisa encima de la foto. */
+  const fotoMuestra = modelo ? muestraDe(modelo, acabado, vidrio) : undefined;
+  /** No hay foto (ni real ni recreada) en el acabado elegido: se avisa debajo de los colores. */
   const otroColor = !!fotoMuestra && !!acabado && fotoMuestra.color !== acabado;
   const textoEspera = PASOS_ESPERA.filter((p) => segundos >= p.desde).at(-1)?.texto ?? PASOS_ESPERA[0].texto;
 
@@ -538,7 +539,7 @@ export function Simulador() {
           <AnimatePresence initial={false}>
             {fotoMuestra && (
               <motion.div
-                key={fotoMuestra.id}
+                key={fotoMuestra.clave}
                 className="absolute inset-0"
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
@@ -549,7 +550,7 @@ export function Simulador() {
                   src={fotoMuestra.url}
                   alt={`Mampara ${modelo.nombre}`}
                   fill
-                  unoptimized={fotoMuestra.url.startsWith("/conocimiento/")}
+                  unoptimized={fotoMuestra.url.startsWith("/conocimiento/") || fotoMuestra.recreada}
                   sizes="(min-width: 1024px) 45vw, 90vw"
                   className="object-contain"
                 />
@@ -557,7 +558,11 @@ export function Simulador() {
             )}
           </AnimatePresence>
           <span className="absolute bottom-3 left-3 rounded-full bg-navy-950/70 px-3 py-1 text-[12.5px] text-cream-100 [backdrop-filter:blur(8px)]">
-            {otroColor && fotoMuestra ? `Foto de catálogo · ${nombreAcabado(fotoMuestra.color)}` : "Foto de catálogo"}
+            {fotoMuestra?.recreada
+              ? `Recreación en ${nombreAcabado(fotoMuestra.color).toLowerCase()}`
+              : otroColor && fotoMuestra
+                ? `Foto de catálogo · ${nombreAcabado(fotoMuestra.color)}`
+                : "Foto de catálogo"}
           </span>
         </div>
         <div className="flex shrink-0 flex-col gap-4 lg:basis-1/2 lg:justify-center lg:gap-6">
