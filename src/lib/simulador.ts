@@ -156,17 +156,42 @@ export function tamanoReducido(ancho: number, alto: number, max = LADO_MAXIMO): 
 
 export type FotoPreparada = { dataUrl: string; ancho: number; alto: number };
 
+/** ¿Es una foto HEIC/HEIF (las del iPhone)? Por tipo o, si el navegador no lo da, por la extensión. */
+export function esHeic(file: Pick<File, "type" | "name">): boolean {
+  return /^image\/hei[cf](-sequence)?$/i.test(file.type) || /\.hei[cf]$/i.test(file.name);
+}
+
+/** ¿Se puede intentar abrir? Imágenes y HEIC (algunos navegadores lo pasan sin tipo). */
+export function esImagen(file: Pick<File, "type" | "name">): boolean {
+  return file.type.startsWith("image/") || esHeic(file) || /\.(jpe?g|png|webp|avif|gif)$/i.test(file.name);
+}
+
+/**
+ * Abre la foto girada según su EXIF. Safari lee HEIC directamente; Chrome, Firefox y Edge no, así que una HEIC que el
+ * navegador no sabe abrir se convierte a JPEG en el propio navegador (heic-to, se carga solo cuando hace falta).
+ */
+async function abrirFoto(file: File): Promise<ImageBitmap> {
+  try {
+    return await createImageBitmap(file, { imageOrientation: "from-image" });
+  } catch (e) {
+    if (!esHeic(file)) throw e;
+  }
+  const { heicTo } = await import("heic-to");
+  const jpeg = await heicTo({ blob: file, type: "image/jpeg", quality: 0.92 });
+  return createImageBitmap(jpeg, { imageOrientation: "from-image" });
+}
+
 /**
  * Reduce la foto en el navegador (girada según su EXIF, como se ve en el móvil) y la pasa a JPEG. Así sube rápido aunque
- * venga de una cámara de 48 Mpx, y se quitan los datos EXIF (ubicación incluida) antes de mandarla.
+ * venga de una cámara de 48 Mpx o en HEIC, y se quitan los datos EXIF (ubicación incluida) antes de mandarla.
  */
 export async function prepararFoto(file: File): Promise<FotoPreparada> {
-  if (!file.type.startsWith("image/")) throw new Error("Elige una foto (JPG, PNG, WebP o HEIC).");
+  if (!esImagen(file)) throw new Error("Elige una foto (JPG, PNG, WebP o HEIC).");
   let bitmap: ImageBitmap;
   try {
-    bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
+    bitmap = await abrirFoto(file);
   } catch {
-    throw new Error("No podemos abrir esa foto en este navegador. Prueba con otra o hazla en JPG.");
+    throw new Error("No podemos abrir esa foto. Prueba con otra o hazla en JPG.");
   }
   try {
     if (Math.min(bitmap.width, bitmap.height) < LADO_MINIMO) {
