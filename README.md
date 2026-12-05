@@ -58,7 +58,7 @@ Con Supabase configurado, lo editable desde el panel se mezcla **por encima** de
 - **Asistente virtual:** responde en local con las preguntas frecuentes (las del panel si las hay). Con `NEXT_PUBLIC_FORMULARIOS_SUPABASE=1` usa la edge function antigua `chat` (OpenAI).
 - **Panel:** `/admin` redirige a https://admin-cristaleriabv.vercel.app (repo `admin-cristaleriabv`).
 - **Estadísticas sin cookies** (para **Tráfico web** y **Super Admin › Logs** del panel; ver más abajo).
-- **SEO:** metadatos por página, `sitemap.xml`, `robots.txt` y datos estructurados `HomeAndConstructionBusiness` (con los datos del panel).
+- **SEO y GEO (buscadores y asistentes de IA):** metadatos por página, `sitemap.xml`, `robots.txt` (abierto también a los bots de ChatGPT, Claude, Perplexity, Gemini y Apple) y `/llms.txt` (resumen en texto para las IA). Datos estructurados en `src/lib/seo/jsonld.tsx`, siempre con los datos del panel: negocio y web (en todas las páginas), `Service` + `BreadcrumbList` + `FAQPage` en cada servicio, `FAQPage` en la portada. Páginas por población en `/cristaleria/<pueblo>` (lista en `src/content/zonas.ts`; distancias y coste de desplazamiento de `src/lib/travel.ts`), enlazadas desde el pie y desde cada servicio.
 
 ## Variables de entorno
 

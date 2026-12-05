@@ -30,8 +30,8 @@ export function Hero() {
 
           <Reveal delay={0.3}>
             <p className="mt-3 max-w-xl text-base leading-snug text-ink-soft sm:mt-6 sm:text-lg sm:leading-relaxed land:mt-3 land:text-base land:leading-snug">
-              Más de 30 años de experiencia en todo tipo de acristalamientos y en soluciones de aluminio y PVC completas.
-              Calidad garantizada y servicio personalizado.
+              Cristalería en Crevillente con más de 30 años de experiencia en el Baix Vinalopó y Alicante: todo tipo de
+              acristalamientos y soluciones de aluminio y PVC completas.
             </p>
           </Reveal>
         </div>

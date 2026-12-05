@@ -16,6 +16,8 @@ import { categories } from "@/lib/pricing/categories";
 import { resolverTarifas } from "@/lib/pricing/tarifas";
 import { leerTarifas, obtenerWeb } from "@/lib/web/datos";
 import { esServicio, trabajosDeServicio } from "@/lib/web/mezclar";
+import { breadcrumbJsonLd, faqJsonLd, JsonLd, serviceJsonLd } from "@/lib/seo/jsonld";
+import { zonas } from "@/content/zonas";
 
 export function generateStaticParams() {
   return services.map((s) => ({ slug: s.slug }));
@@ -72,17 +74,19 @@ async function ServiceContent({ params }: { params: PageProps<"/servicios/[slug]
   // Si la categoría está oculta en la calculadora, el botón lleva a la calculadora sin preseleccionar.
   const enCalculadora = resolverTarifas(categories, tarifas).categorias[service.slug]?.activo !== false;
   const phone = site.phones[0];
+  const crumbs = [
+    { href: "/servicios", label: "Servicios" },
+    { href: `/servicios/${service.slug}`, label: service.name },
+  ];
 
   return (
     <>
+      <JsonLd data={[serviceJsonLd(site, service), breadcrumbJsonLd(site, crumbs), ...(faqs.length ? [faqJsonLd(faqs)] : [])]} />
       <PageHeader
         eyebrow={service.name}
         title={[service.headline]}
         intro={service.intro}
-        crumbs={[
-          { href: "/servicios", label: "Servicios" },
-          { href: `/servicios/${service.slug}`, label: service.name },
-        ]}
+        crumbs={crumbs}
       >
         <Reveal delay={0.3} className="mt-8 flex flex-wrap gap-3">
           <CtaLink href={enCalculadora ? `/presupuesto?servicio=${service.slug}` : "/presupuesto"} icon={<Calculator />}>
@@ -169,7 +173,24 @@ async function ServiceContent({ params }: { params: PageProps<"/servicios/[slug]
 
       <section className="pb-16 sm:pb-24 lg:pb-28">
         <div className="container-site">
-          <h2 className="text-2xl font-medium sm:text-3xl">Otros servicios</h2>
+          <h2 className="text-2xl font-medium sm:text-3xl">{service.name} en tu zona</h2>
+          <p className="mt-3 max-w-2xl text-[15px] text-ink-soft">
+            Medimos, fabricamos e instalamos desde nuestro taller de {site.address.city}. Trabajamos en todo el Baix Vinalopó y en
+            buena parte de la provincia de Alicante:
+          </p>
+          <ul className="mt-5 flex flex-wrap gap-2">
+            {zonas.map((z) => (
+              <li key={z.slug}>
+                <Link
+                  href={`/cristaleria/${z.slug}`}
+                  className="inline-flex min-h-10 items-center rounded-full border border-navy-900/15 bg-cream-50 px-3.5 text-sm text-navy-900 transition-colors hover:border-navy-900/40"
+                >
+                  {service.name} en {z.name}
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <h2 className="mt-14 text-2xl font-medium sm:text-3xl">Otros servicios</h2>
           <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {others.map((s) => (
               <Link
