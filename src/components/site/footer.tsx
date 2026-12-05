@@ -6,6 +6,7 @@ import { SuscripcionPie } from "@/components/newsletter/suscripcion-pie";
 import { mainNav, mapsLink, whatsappLink } from "@/content/site";
 import { leerNewsletterActiva, obtenerWeb } from "@/lib/web/datos";
 import { navVisible } from "@/lib/web/mezclar";
+import { zonas } from "@/content/zonas";
 
 async function CopyrightYear() {
   "use cache";
@@ -175,6 +176,24 @@ export async function Footer() {
             </ul>
           </div>
         </div>
+
+        {/* Zonas: enlaces a las páginas de cada población (búsquedas locales: «cristalería en Elche»…). */}
+        <nav aria-label="Zonas donde trabajamos" className="mt-14 sm:mt-16">
+          <h2 className={heading}>
+            <Link href="/cristaleria" className="hover:text-cream-100">
+              Cristalería en
+            </Link>
+          </h2>
+          <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-0.5">
+            {zonas.map((z) => (
+              <li key={z.slug}>
+                <Link href={`/cristaleria/${z.slug}`} className={link}>
+                  {z.name}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
 
         {/* Móvil: pb-8 deja los enlaces legales a la altura de los botones flotantes, entre ambos; desde sm, pb-28 los deja por encima */}
         <div className="mt-14 flex flex-col items-center justify-between gap-3 border-t border-cream-200/10 pb-8 pt-6 text-sm text-cream-100/55 sm:mt-16 sm:flex-row sm:pb-28">

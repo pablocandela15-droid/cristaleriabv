@@ -8,11 +8,13 @@ import { WorksPreview } from "@/components/home/works-preview";
 import { FaqSection } from "@/components/home/faq-section";
 import { ContactCta } from "@/components/home/contact-cta";
 import { obtenerWeb } from "@/lib/web/datos";
+import { faqJsonLd, JsonLd } from "@/lib/seo/jsonld";
 
 export default async function HomePage() {
   const web = await obtenerWeb();
   return (
     <>
+      {web.faqs.length > 0 && <JsonLd data={faqJsonLd(web.faqs)} />}
       <Hero />
       <ServicesMarquee />
       <About />
