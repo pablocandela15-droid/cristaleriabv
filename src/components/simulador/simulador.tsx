@@ -224,7 +224,7 @@ export function Simulador() {
           <input
             ref={input}
             type="file"
-            accept="image/*"
+            accept="image/*,.heic,.heif"
             className="sr-only"
             id="foto-bano"
             onChange={(e) => void leerArchivo(e.target.files?.[0])}
