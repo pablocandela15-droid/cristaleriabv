@@ -71,6 +71,11 @@ const PANES: Pane[] = [
   // Planta alta, lateral
   { face: "x", plane: 10.5, a: 1.6, b: 3.7, z0: 4.35, z1: 6.2, label: "Ventana oscilobatiente", service: "aluminio", kind: "window" },
   { face: "x", plane: 10.5, a: 3.7, b: 5.8, z0: 4.35, z1: 6.2, label: "Ventana oscilobatiente", service: "aluminio", kind: "window" },
+  // Barandilla de cristal de la piscina: frente y lateral derecho (los lados que se ven)
+  { face: "y", plane: 9.65, a: 2.1, b: 3.97, z0: 0.43, z1: 1.33, label: "Barandilla de piscina", service: "barandillas", kind: "rail" },
+  { face: "y", plane: 9.65, a: 3.97, b: 5.83, z0: 0.43, z1: 1.33, label: "Barandilla de piscina", service: "barandillas", kind: "rail" },
+  { face: "y", plane: 9.65, a: 5.83, b: 7.7, z0: 0.43, z1: 1.33, label: "Barandilla de piscina", service: "barandillas", kind: "rail" },
+  { face: "x", plane: 7.7, a: 7.6, b: 9.65, z0: 0.43, z1: 1.33, label: "Barandilla de piscina", service: "barandillas", kind: "rail" },
 ];
 
 /** Punto de la fachada de un cristal: u a lo ancho (a→b), w a lo alto (z0→z1). */
@@ -481,6 +486,9 @@ export function IsoHouse({ className, artClassName }: { className?: string; artC
                 ))}
               </g>
             </motion.g>
+
+            {/* Barandilla de la piscina: lo más cercano, encima del resto */}
+            {panesOf(13, 17)}
 
             {/* Vegetación */}
             <g className="pointer-events-none">

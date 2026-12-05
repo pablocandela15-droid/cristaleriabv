@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { FieldRenderer } from "@/components/calculator/field-renderer";
+import { AvisoOrientativo } from "@/components/calculator/aviso-orientativo";
 import { BookingForm } from "@/components/forms/booking-form";
 import { QuoteRequestForm } from "@/components/forms/quote-request-form";
 import { NumberTicker } from "@/components/motion/number-ticker";
@@ -484,6 +485,8 @@ function CalculatorInner({ initial, producto }: { initial: CategoryId | null; pr
                     <p className="mt-2 text-ink-soft">Revisa los datos y envíanoslos. Te confirmaremos el precio final tras la visita técnica.</p>
                   </div>
 
+                  <AvisoOrientativo />
+
                   <section className="rounded-2xl border border-navy-900/10 bg-cream-50/80 p-5 sm:p-6">
                     <h3 className="font-heading text-lg font-medium">
                       {def.name}
@@ -588,6 +591,7 @@ function CalculatorInner({ initial, producto }: { initial: CategoryId | null; pr
                   <p className="mt-2 text-sm text-red-200">Falta: {quote.missing.join(", ")}</p>
                 )}
                 <p className="mt-2 text-[13px] text-cream-100/70">{config.priceNote}</p>
+                <AvisoOrientativo tono="oscuro" className="relative mt-4 p-3 text-sm" />
               </div>
 
               {quote.ready && (
@@ -651,7 +655,9 @@ function CalculatorInner({ initial, producto }: { initial: CategoryId | null; pr
               <ArrowLeft className="size-5" />
             </button>
             <div className="min-w-0 flex-1">
-              <p className="text-xs text-ink-soft">Precio orientativo</p>
+              <p className="text-xs text-ink-soft">
+                Precio orientativo · <strong className="font-semibold text-gold-700">no vinculante</strong>
+              </p>
               <p className="font-heading text-2xl font-medium text-navy-900">{quote.ready ? eur(grandTotal) : "—"}</p>
             </div>
             <button
