@@ -32,8 +32,8 @@ export type MedidasProducto =
 
 export type ProductoChat = {
   categoria: string;
+  /** Sin la marca del fabricante (ver `sinMarca`). */
   referencia: string;
-  proveedor?: string;
   modelo?: string;
   coleccion?: string;
   color?: string;
@@ -67,15 +67,27 @@ function leerMedidas(v: unknown): MedidasProducto | undefined {
   return undefined;
 }
 
+/**
+ * La marca del fabricante no se le enseña al cliente: «Profiltek · Salma SA-310» → «Salma SA-310».
+ * Si solo hubiera marca, la referencia se queda vacía y el producto no sale.
+ */
+export function sinMarca(referencia: string | undefined, proveedor: string | undefined): string | undefined {
+  if (!referencia) return undefined;
+  if (!proveedor) return referencia;
+  const escapada = proveedor.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const limpia = referencia.replace(new RegExp(`^${escapada}(?=$|[\\s·\\-–—:|])\\s*(?:[·\\-–—:|]\\s*)?`, "i"), "").trim();
+  return limpia || undefined;
+}
+
 /** Valida lo que llega del servidor: lo que no tenga la forma esperada se descarta. */
 export function leerProducto(v: unknown): ProductoChat | undefined {
   const o = v as Record<string, unknown> | null;
   if (!o || typeof o !== "object") return undefined;
   const categoria = texto(o.categoria, 40);
-  const referencia = texto(o.referencia, 160);
+  const referencia = sinMarca(texto(o.referencia, 160), texto(o.proveedor, 120));
   if (!categoria || !referencia) return undefined;
   const p: ProductoChat = { categoria, referencia };
-  for (const k of ["proveedor", "modelo", "coleccion", "color", "vidrio", "apertura", "configuracion", "ubicacion", "perfileria", "grosor_mm"] as const) {
+  for (const k of ["modelo", "coleccion", "color", "vidrio", "apertura", "configuracion", "ubicacion", "perfileria", "grosor_mm"] as const) {
     const t = texto(o[k], 120);
     if (t) p[k] = t;
   }
