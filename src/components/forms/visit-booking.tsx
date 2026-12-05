@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { CalendarCheck, CheckCircle2, LoaderCircle, Search } from "lucide-react";
+import { CalendarCheck, CheckCircle2, LoaderCircle, LocateFixed, Search } from "lucide-react";
 import { toast } from "sonner";
 import { ChoiceChips, Field, TextArea, TextInput } from "@/components/forms/fields";
 import { ConsentCheckbox, Honeypot } from "@/components/forms/consent";
@@ -9,7 +9,9 @@ import { validators, type AppointmentRequest } from "@/lib/requests";
 import { useFormularioActividad } from "@/lib/actividad/react";
 import { useWeb } from "@/components/site/web-provider";
 import type { TravelResult } from "@/components/tools/travel-cost";
-import { buscarHuecos, ErrorVisitas, fechaLarga, reservarVisita, type ConfigVisitas, type DiaLibre, type Reserva } from "@/lib/visitas";
+import {
+  buscarHuecos, direccionDeUbicacion, ErrorVisitas, esPoblacionReal, fechaLarga, reservarVisita, type ConfigVisitas, type DiaLibre, type Reserva,
+} from "@/lib/visitas";
 import { cn } from "@/lib/utils";
 
 type Errors = Partial<Record<"name" | "phone" | "email" | "address" | "town" | "hour" | "consent", string>>;
@@ -38,7 +40,7 @@ export function VisitBooking({
   const [form, setForm] = useState({
     tipo: config.tipos[0]?.clave ?? "",
     address: "",
-    town: travel?.place ?? "",
+    town: esPoblacionReal(travel?.place) ? travel.place : "",
     name: "",
     phone: "",
     email: "",
@@ -65,7 +67,45 @@ export function VisitBooking({
   const [lugarPrevio, setLugarPrevio] = useState(travel?.place);
   if (travel?.place !== lugarPrevio) {
     setLugarPrevio(travel?.place);
-    if (travel?.place) cambiaLugar("town", travel.place);
+    if (esPoblacionReal(travel?.place)) cambiaLugar("town", travel.place);
+  }
+
+  // «Usar mi ubicación»: rellena calle y población con la ubicación del móvil; se pueden corregir.
+  const [ubicando, setUbicando] = useState(false);
+  const [avisoUbicacion, setAvisoUbicacion] = useState<{ tipo: "ok" | "error"; texto: string } | null>(null);
+  function usarUbicacion() {
+    if (!("geolocation" in navigator)) {
+      setAvisoUbicacion({ tipo: "error", texto: "Tu navegador no permite usar la ubicación. Escribe la dirección." });
+      return;
+    }
+    setUbicando(true);
+    setAvisoUbicacion(null);
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        try {
+          const d = await direccionDeUbicacion(pos.coords.latitude, pos.coords.longitude);
+          cambiaLugar("address", d.direccion);
+          cambiaLugar("town", d.poblacion);
+          setErrors((x) => ({ ...x, address: undefined, town: undefined }));
+          setAvisoUbicacion({ tipo: "ok", texto: "Revisa que la calle y el número sean los de la visita y corrígelos si hace falta." });
+        } catch (e) {
+          if (e instanceof ErrorVisitas && e.apagado) return onApagado();
+          setAvisoUbicacion({ tipo: "error", texto: e instanceof Error ? e.message : "No hemos podido usar tu ubicación. Escribe la dirección." });
+        } finally {
+          setUbicando(false);
+        }
+      },
+      (err) => {
+        setUbicando(false);
+        setAvisoUbicacion({
+          tipo: "error",
+          texto: err.code === err.PERMISSION_DENIED
+            ? "No has dado permiso para usar tu ubicación. Escribe la dirección o actívalo en los ajustes del navegador."
+            : "No hemos podido obtener tu ubicación. Escribe la dirección.",
+        });
+      },
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 },
+    );
   }
 
   function fallo(e: unknown) {
@@ -193,6 +233,23 @@ export function VisitBooking({
           )}
         </Field>
       )}
+
+      <div className="space-y-2">
+        <button
+          type="button"
+          onClick={usarUbicacion}
+          disabled={ubicando}
+          className="inline-flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-navy-900/15 bg-cream-50 px-4 text-sm font-medium text-navy-900 transition-colors hover:border-navy-900/35 disabled:opacity-60 sm:w-auto"
+        >
+          {ubicando ? <LoaderCircle aria-hidden className="size-4 animate-spin" /> : <LocateFixed aria-hidden className="size-4" />}
+          {ubicando ? "Buscando tu dirección…" : "Usar mi ubicación"}
+        </button>
+        {avisoUbicacion && (
+          <p role={avisoUbicacion.tipo === "error" ? "alert" : "status"} className={cn("text-[13px] leading-snug", avisoUbicacion.tipo === "error" ? "text-destructive" : "text-ink-soft")}>
+            {avisoUbicacion.texto}
+          </p>
+        )}
+      </div>
 
       <div className="grid gap-4 sm:grid-cols-[2fr_1fr]">
         <Field label="Dirección de la visita" required error={errors.address}>

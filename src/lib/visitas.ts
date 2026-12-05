@@ -66,6 +66,14 @@ export async function leerConfigVisitas(): Promise<ConfigVisitas | null> {
 export const buscarHuecos = (direccion: string, poblacion: string, tipo: string) =>
   llamar<{ dias: DiaLibre[]; direccion_mapa: string | null }>({ accion: "huecos", direccion, poblacion, tipo });
 
+/** «Usar mi ubicación»: de las coordenadas del móvil a calle y población (el cliente las puede corregir). */
+export const direccionDeUbicacion = (lat: number, lng: number) =>
+  llamar<{ direccion: string; poblacion: string }>({ accion: "ubicacion", lat, lng });
+
+/** ¿La población del calculador de desplazamiento es un nombre de verdad? («Mi ubicación (≈12 km)» no lo es.) */
+export const esPoblacionReal = (lugar?: string | null): lugar is string =>
+  Boolean(lugar) && !/^(mi ubicación|otra ubicación)/i.test(lugar!.trim());
+
 export async function reservarVisita(datos: {
   fecha: string; hora: string; tipo: string; nombre: string; telefono: string; email?: string; direccion: string; poblacion: string;
   notas?: string; consent: boolean; website?: string;
