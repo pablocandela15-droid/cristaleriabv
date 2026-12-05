@@ -16,15 +16,22 @@ export function FloatingActions() {
   // En la calculadora, en móvil y tablet, la barra inferior de precio ocupa ese
   // espacio y los botones taparían opciones: se muestran solo en escritorio.
   const inCalculator = pathname.startsWith("/presupuesto");
-  // En la portada, en móvil y tablet (<1024px), no tapan el hero: aparecen al bajar un poco.
+  // En la portada, en móvil y tablet (<1024px), no tapan el hero: aparecen al bajar un poco, cuando la
+  // zona «zona-sin-flotantes» del hero (su primera media pantalla) sale de la vista. Con IntersectionObserver
+  // el estado es correcto también al volver atrás o al recargar con el scroll restaurado (Safari).
   const enPortada = pathname === "/";
   const [haBajado, setHaBajado] = useState(false);
   useEffect(() => {
     if (!enPortada) return;
-    const comprobar = () => setHaBajado(window.scrollY > window.innerHeight * 0.35);
-    comprobar();
-    window.addEventListener("scroll", comprobar, { passive: true });
-    return () => window.removeEventListener("scroll", comprobar);
+    const zona = document.getElementById("zona-sin-flotantes");
+    if (!zona || typeof IntersectionObserver === "undefined") {
+      const id = requestAnimationFrame(() => setHaBajado(true));
+      return () => cancelAnimationFrame(id);
+    }
+    // El observador avisa nada más empezar con el estado real (también tras volver a la portada).
+    const io = new IntersectionObserver(([e]) => setHaBajado(!e.isIntersecting));
+    io.observe(zona);
+    return () => io.disconnect();
   }, [enPortada]);
   const ocultosEnHero = enPortada && !haBajado;
   // Solo por debajo de lg: en escritorio siempre se ven.

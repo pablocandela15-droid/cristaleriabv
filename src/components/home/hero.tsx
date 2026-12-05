@@ -1,19 +1,13 @@
-import { BadgeCheck, Gem, Images, MapPin } from "lucide-react";
+import { Images } from "lucide-react";
 import { Reveal } from "@/components/motion/reveal";
 import { TextReveal } from "@/components/motion/text-reveal";
 import { CtaLink } from "@/components/site/cta";
 import { IsoHouse } from "@/components/home/iso-house";
 
-const trust = [
-  { icon: BadgeCheck, label: "Garantía en todos los trabajos" },
-  { icon: Gem, label: "Materiales de primera calidad" },
-  { icon: MapPin, label: "Servicio en el Baix Vinalopó" },
-];
-
 /**
  * Hero: texto + edificio isométrico interactivo (estilo del render de Formis).
- * - Móvil en vertical: titular, texto corto y botón a los trabajos; debajo el edificio, encogido para que quepa
- *   entero en la primera pantalla (su ancho sale de la altura visible, 100svh), y después las garantías.
+ * - Móvil en vertical: titular, texto y botón a los trabajos; debajo el edificio, encogido
+ *   para que quepa entero en la primera pantalla (su ancho sale de la altura visible, 100svh).
  * - Móvil en horizontal y escritorio (≥1024px): dos columnas, texto a la izquierda y edificio a la derecha.
  */
 export function Hero() {
@@ -23,10 +17,12 @@ export function Hero() {
         aria-hidden
         className="bg-grid absolute inset-0 -z-10 [mask-image:radial-gradient(ellipse_85%_75%_at_50%_40%,black,transparent)]"
       />
+      {/* Mientras esta zona se vea, en móvil no salen los botones flotantes (ver FloatingActions) */}
+      <div id="zona-sin-flotantes" aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[50svh]" />
       <div aria-hidden className="absolute -right-24 top-24 -z-10 size-[22rem] rounded-full bg-cream-200/70 blur-3xl sm:size-[34rem]" />
 
-      <div className="container-site grid grid-cols-1 items-center lg:grid-cols-[0.95fr_1.05fr] lg:grid-rows-[auto_auto] lg:gap-x-10 xl:gap-x-14 land:grid-cols-[1fr_minmax(0,auto)] land:grid-rows-[auto_auto] land:gap-x-6">
-        <div className="max-w-2xl lg:col-start-1 lg:row-start-1 lg:max-w-none lg:self-end land:col-start-1 land:row-start-1 land:self-end">
+      <div className="container-site grid grid-cols-1 items-center lg:grid-cols-[0.95fr_1.05fr] lg:gap-x-10 xl:gap-x-14 land:grid-cols-[1fr_minmax(0,auto)] land:gap-x-6">
+        <div className="max-w-2xl lg:max-w-none">
           <TextReveal
             as="h1"
             parts={["Especialistas en", { em: "cristalería" }, "y aluminio"]}
@@ -35,11 +31,7 @@ export function Hero() {
           />
 
           <Reveal delay={0.3}>
-            {/* En móvil, versión corta para dejar sitio al edificio en la primera pantalla */}
-            <p className="mt-3 max-w-xl text-base leading-snug text-ink-soft sm:hidden land:hidden">
-              Cristalería, mamparas, espejos y cerramientos en el Baix Vinalopó.
-            </p>
-            <p className="mt-6 hidden max-w-xl text-lg leading-relaxed text-ink-soft sm:block land:mt-3 land:block land:text-base">
+            <p className="mt-3 max-w-xl text-base leading-snug text-ink-soft sm:mt-6 sm:text-lg sm:leading-relaxed land:mt-3 land:text-base land:leading-snug">
               Soluciones profesionales en cristalería, mamparas, espejos y cerramientos para el Baix Vinalopó. Calidad
               garantizada y servicio personalizado.
             </p>
@@ -52,29 +44,12 @@ export function Hero() {
           </Reveal>
         </div>
 
-        <Reveal
-          delay={0.15}
-          y={24}
-          className="mt-3 sm:mt-10 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0 land:col-start-2 land:row-span-2 land:row-start-1 land:mt-0"
-        >
+        <Reveal delay={0.15} y={24} className="mt-3 sm:mt-10 lg:mt-0 land:mt-0">
           {/* El ancho se limita por la altura de la pantalla para que el edificio quepa entero al cargar. */}
           <div className="mx-auto w-full max-w-[640px]">
-            <IsoHouse className="mx-auto w-full max-w-[max(9rem,calc((100svh-21.5rem)*1.1))] sm:max-w-[calc((100svh-31rem)*1.1)] lg:max-w-none land:w-[calc((100svh-8rem)*1.1)] land:max-w-[calc((100svh-8rem)*1.1)]" />
+            <IsoHouse className="mx-auto w-full max-w-[max(8rem,calc((100svh-24.5rem)*1.1))] sm:max-w-[calc((100svh-31rem)*1.1)] lg:max-w-none land:w-[calc((100svh-8rem)*1.1)] land:max-w-[calc((100svh-8rem)*1.1)]" />
           </div>
         </Reveal>
-
-        <div className="max-w-2xl lg:col-start-1 lg:row-start-2 lg:max-w-none lg:self-start land:col-start-1 land:row-start-2 land:self-start">
-          <Reveal delay={0.5}>
-            <ul className="mt-6 grid gap-3 border-t border-navy-900/10 pt-6 sm:mt-10 sm:flex sm:flex-wrap sm:gap-x-7 land:mt-5 land:pt-4">
-              {trust.map(({ icon: Icon, label }) => (
-                <li key={label} className="flex items-center gap-2 text-[15px] text-ink">
-                  <Icon aria-hidden className="size-[18px] shrink-0 text-gold-600" />
-                  {label}
-                </li>
-              ))}
-            </ul>
-          </Reveal>
-        </div>
       </div>
     </section>
   );
