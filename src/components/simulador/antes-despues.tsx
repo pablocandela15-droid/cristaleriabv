@@ -1,13 +1,29 @@
 "use client";
 
-import { useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 import { MoveHorizontal } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 /**
  * Comparador antes / después: las dos imágenes una encima de otra y una barra que se arrastra (ratón, dedo o
  * flechas del teclado). Las dos tienen la misma proporción (la imagen final conserva la de la foto).
  */
-export function AntesDespues({ antes, despues, ancho, alto }: { antes: string; despues: string; ancho: number; alto: number }) {
+export function AntesDespues({
+  antes,
+  despues,
+  ancho,
+  alto,
+  className,
+  style,
+}: {
+  antes: string;
+  despues: string;
+  ancho: number;
+  alto: number;
+  className?: string;
+  /** Tamaño fijo (para encajarlo en una pantalla sin scroll); sin él, ocupa el ancho con la proporción de la foto. */
+  style?: CSSProperties;
+}) {
   const [pos, setPos] = useState(50);
   const caja = useRef<HTMLDivElement>(null);
   const arrastrando = useRef(false);
@@ -35,8 +51,12 @@ export function AntesDespues({ antes, despues, ancho, alto }: { antes: string; d
   return (
     <div
       ref={caja}
-      className="relative w-full touch-none select-none overflow-hidden rounded-2xl bg-navy-950 shadow-[0_30px_80px_-40px_rgb(6_26_46/0.6)]"
-      style={{ aspectRatio: `${ancho} / ${alto}` }}
+      className={cn(
+        "relative touch-none select-none overflow-hidden rounded-2xl bg-navy-950 shadow-[0_30px_80px_-40px_rgb(6_26_46/0.6)]",
+        !style && "w-full",
+        className,
+      )}
+      style={style ?? { aspectRatio: `${ancho} / ${alto}` }}
       onPointerDown={abajo}
       onPointerMove={(e) => arrastrando.current && mover(e.clientX)}
       onPointerUp={() => (arrastrando.current = false)}
