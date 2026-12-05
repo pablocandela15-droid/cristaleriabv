@@ -16,6 +16,9 @@ export function FloatingActions() {
   // En la calculadora, en móvil y tablet, la barra inferior de precio ocupa ese
   // espacio y los botones taparían opciones: se muestran solo en escritorio.
   const inCalculator = pathname.startsWith("/presupuesto");
+  // En el simulador (pantallas sin scroll con los botones abajo) taparían «Siguiente»: no se muestran (el WhatsApp
+  // ya va en el resultado).
+  const enSimulador = pathname.startsWith("/simulador");
   // En la portada, en móvil y tablet (<1024px), no tapan el hero: aparecen al bajar un poco, cuando la
   // zona «zona-sin-flotantes» del hero (su primera media pantalla) sale de la vista. Con IntersectionObserver
   // el estado es correcto también al volver atrás o al recargar con el scroll restaurado (Safari).
@@ -50,7 +53,7 @@ export function FloatingActions() {
         data-zona="flotante"
         className={cn(
           "fixed bottom-4 left-4 z-40 size-14 place-items-center rounded-full bg-whatsapp text-white shadow-[0_12px_30px_-10px_rgb(31_143_78/0.7)] hover:scale-105 sm:bottom-6 sm:left-6 print:hidden",
-          inCalculator ? "hidden lg:grid" : "grid",
+          enSimulador ? "hidden" : inCalculator ? "hidden lg:grid" : "grid",
           aparicion,
         )}
       >
@@ -60,7 +63,7 @@ export function FloatingActions() {
         <div
           className={cn(
             "pointer-events-none fixed bottom-4 right-4 z-40 sm:bottom-6 sm:right-6 land:bottom-4 land:right-4 print:hidden",
-            inCalculator && "hidden lg:block",
+            enSimulador ? "hidden" : inCalculator && "hidden lg:block",
             aparicion,
           )}
         >
