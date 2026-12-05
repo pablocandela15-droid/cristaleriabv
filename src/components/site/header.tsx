@@ -116,22 +116,25 @@ export function Header() {
                   <Logo className="h-10" />
                 </div>
                 <nav aria-label="Menú móvil" className="flex flex-1 flex-col overflow-y-auto px-3 py-4">
-                  {nav.map((item) => (
+                  {/* En el menú móvil no sale Presupuesto: se llega desde cada servicio. */}
+                  {nav.filter((item) => item.href !== "/presupuesto").map((item) => (
                     <SheetClose
                       key={item.href}
                       render={<Link href={item.href} />}
+                      nativeButton={false}
                       className="flex min-h-12 items-center justify-between rounded-lg px-3 font-heading text-xl text-navy-900 hover:bg-cream-200/60"
                     >
                       {item.label}
                       <ArrowRight aria-hidden className="size-4 text-gold-600" />
                     </SheetClose>
                   ))}
-                  <p className="mt-6 px-3 text-xs font-medium uppercase tracking-[0.14em] text-ink-soft">Servicios</p>
+                  <p className="mt-[4.5rem] px-3 text-xs font-medium uppercase tracking-[0.14em] text-ink-soft">Servicios</p>
                   <div className="mt-2 grid grid-cols-2 gap-1">
                     {services.map((s) => (
                       <SheetClose
                         key={s.slug}
                         render={<Link href={`/servicios/${s.slug}`} />}
+                        nativeButton={false}
                         className="flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm text-ink hover:bg-cream-200/60"
                       >
                         <ServiceIcon slug={s.slug} className="size-4 text-navy-700" />

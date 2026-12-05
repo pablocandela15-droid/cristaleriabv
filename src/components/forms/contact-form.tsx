@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { CheckCircle2, LoaderCircle, Send } from "lucide-react";
+import { CheckCircle2, ChevronDown, LoaderCircle, Send } from "lucide-react";
 import { toast } from "sonner";
 import { ConsentCheckbox, Honeypot } from "@/components/forms/consent";
 import { formulariosSupabase } from "@/lib/backend";
@@ -87,14 +87,17 @@ export function ContactForm({ dark }: { dark?: boolean }) {
         <label htmlFor="cf-service" className={label}>
           Servicio
         </label>
-        <select id="cf-service" value={form.service} onChange={(e) => set("service", e.target.value)} className={cn(input, "h-12 cursor-pointer [&>option]:text-ink")}>
-          <option value="">Selecciona un servicio…</option>
-          {services.map((s) => (
-            <option key={s.slug} value={s.slug}>
-              {s.name}
-            </option>
-          ))}
-        </select>
+        <div className="relative">
+          <select id="cf-service" value={form.service} onChange={(e) => set("service", e.target.value)} className={cn(input, "h-12 cursor-pointer appearance-none pr-11 [&>option]:text-ink")}>
+            <option value="">Selecciona un servicio…</option>
+            {services.map((s) => (
+              <option key={s.slug} value={s.slug}>
+                {s.name}
+              </option>
+            ))}
+          </select>
+          <ChevronDown aria-hidden className={cn("pointer-events-none absolute right-4 top-1/2 size-4 -translate-y-1/2", dark ? "text-cream-100/70" : "text-ink-soft")} />
+        </div>
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
         <div>

@@ -157,7 +157,8 @@ const pct = ([x, y]: [number, number]) => ({ left: `${((x - VB.x) / VB.w) * 100}
  * se acristala al pasar el cursor por encima (o al tocarla), con contador de
  * cristales instalados; al completarlo se retira el andamio.
  */
-export function IsoHouse({ className }: { className?: string }) {
+/** `className` va al bloque entero (dibujo + controles); `artClassName` solo al dibujo, para encogerlo sin estrechar los controles. */
+export function IsoHouse({ className, artClassName }: { className?: string; artClassName?: string }) {
   const { presupuestos } = useSecciones();
   const uid = useId().replace(/:/g, "");
   const id = (n: string) => `${uid}-${n}`;
@@ -333,7 +334,7 @@ export function IsoHouse({ className }: { className?: string }) {
   return (
     <div ref={ref} className={cn("relative", className)}>
       <motion.div
-        className="relative"
+        className={cn("relative mx-auto", artClassName)}
         style={reduce ? undefined : { rotateX, rotateY, transformPerspective: 1400 }}
         onPointerMove={(e) => {
           if (e.pointerType !== "mouse" || reduce) return;

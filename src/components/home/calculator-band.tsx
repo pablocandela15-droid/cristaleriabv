@@ -41,10 +41,10 @@ export function CalculatorBand() {
   const total = def.quote({ ...def.defaults, ...ex.values } as never, precios).total;
 
   return (
-    <section className="relative overflow-hidden bg-navy-950 py-16 text-cream-100 sm:py-24 lg:py-28">
+    <section className="relative overflow-hidden bg-navy-950 pb-12 pt-10 text-cream-100 sm:py-24 lg:py-28">
       <div aria-hidden className="pointer-events-none absolute -left-40 top-0 size-[40rem] rounded-full bg-navy-700/30 blur-3xl" />
       <div aria-hidden className="pointer-events-none absolute -right-20 bottom-0 size-[28rem] rounded-full bg-gold-400/10 blur-3xl" />
-      <div className="container-site relative grid items-center gap-12 lg:grid-cols-2">
+      <div className="container-site relative grid items-center gap-9 sm:gap-12 lg:grid-cols-2">
         <div>
           <Reveal>
             <span className="eyebrow text-gold-300">Calculadora online</span>
@@ -57,7 +57,7 @@ export function CalculatorBand() {
             </p>
           </Reveal>
           <Reveal delay={0.15}>
-            <div className="mt-8 flex flex-wrap gap-2" role="tablist" aria-label="Ejemplos de precio">
+            <div className="mt-8 grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap sm:gap-2" role="tablist" aria-label="Ejemplos de precio">
               {visible.map((e) => (
                 <button
                   key={e.id}
@@ -65,13 +65,13 @@ export function CalculatorBand() {
                   aria-selected={e.id === active}
                   onClick={() => setSelected(e.id)}
                   className={cn(
-                    "inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border px-4 text-sm transition-all",
+                    "inline-flex min-h-12 cursor-pointer items-center gap-2.5 rounded-2xl border px-4 text-left text-sm transition-all sm:min-h-11 sm:rounded-full",
                     e.id === active
                       ? "border-cream-200 bg-cream-200 text-navy-900"
                       : "border-cream-200/25 text-cream-100/85 hover:border-cream-200/60",
                   )}
                 >
-                  <ServiceIcon slug={categorias[e.id].service as ServiceSlug} className="size-4" />
+                  <ServiceIcon slug={categorias[e.id].service as ServiceSlug} className="size-4 shrink-0" />
                   {services.find((s) => s.slug === categorias[e.id].service)?.name ?? categorias[e.id].name}
                 </button>
               ))}

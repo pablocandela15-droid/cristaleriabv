@@ -4,10 +4,10 @@ import { motion, useReducedMotion } from "motion/react";
 import { Fragment, type ElementType, type ReactNode } from "react";
 import { REVEAL_VIEWPORT, useIsCompact, useRevealDelay } from "@/components/motion/scroll-timing";
 
-type Part = string | { em: string };
+type Part = string | { em: string; className?: string };
 
 type TextRevealProps = {
-  /** Texto en partes; `{ em: "..." }` se muestra en serif cursiva (acento). */
+  /** Texto en partes; `{ em: "..." }` se muestra en serif cursiva (acento); `className` cambia su color. */
   parts: Part[];
   as?: ElementType;
   className?: string;
@@ -28,6 +28,7 @@ export function TextReveal({ parts, as: Tag = "h2", className, delay = 0 }: Text
   const words: ReactNode[] = parts.flatMap((part, p) => {
     const isEm = typeof part !== "string";
     const text = isEm ? part.em : part;
+    const emClass = isEm ? (part.className ?? "text-navy-700") : "";
     return text
       .split(" ")
       .filter(Boolean)
@@ -43,7 +44,7 @@ export function TextReveal({ parts, as: Tag = "h2", className, delay = 0 }: Text
             viewport={REVEAL_VIEWPORT}
             transition={{ duration: 0.5, delay: base + i * paso, ease: [0.22, 1, 0.36, 1] }}
           >
-            {isEm ? <em className="font-serif font-normal italic text-navy-700">{word}</em> : word}
+            {isEm ? <em className={`font-serif font-normal italic ${emClass}`}>{word}</em> : word}
           </motion.span>
         );
         return (

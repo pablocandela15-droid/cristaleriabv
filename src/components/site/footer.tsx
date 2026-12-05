@@ -164,7 +164,8 @@ export async function Footer() {
                   <span className="grid size-9 shrink-0 place-items-center rounded-full bg-cream-200/10 text-gold-300">
                     <Clock aria-hidden className="size-4" />
                   </span>
-                  <span className="pt-1.5">
+                  <span>
+                    <span className="block text-xs text-cream-100/50">Horario de oficina</span>
                     {weekdays.days}
                     <br />
                     {weekdays.time}
@@ -175,12 +176,12 @@ export async function Footer() {
           </div>
         </div>
 
-        {/* pb-24: deja libre la zona de los botones flotantes (WhatsApp y asistente) */}
-        <div className="mt-14 flex flex-col items-center justify-between gap-3 border-t border-cream-200/10 pb-24 pt-6 text-sm text-cream-100/55 sm:mt-16 sm:flex-row sm:pb-28">
+        {/* Móvil: pb-8 deja los enlaces legales a la altura de los botones flotantes, entre ambos; desde sm, pb-28 los deja por encima */}
+        <div className="mt-14 flex flex-col items-center justify-between gap-3 border-t border-cream-200/10 pb-8 pt-6 text-sm text-cream-100/55 sm:mt-16 sm:flex-row sm:pb-28">
           <p className="text-center sm:text-left">
             © <CopyrightYear /> {site.name}
           </p>
-          <ul className="flex flex-wrap items-center justify-center gap-x-6">
+          <ul className="flex flex-wrap items-center justify-center gap-x-4 sm:gap-x-6">
             {legal.map((l) => (
               <li key={l.href}>
                 <Link href={l.href} className="inline-flex min-h-10 items-center transition-colors hover:text-cream-100">

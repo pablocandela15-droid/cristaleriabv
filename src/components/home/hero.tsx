@@ -1,12 +1,10 @@
-import { Images } from "lucide-react";
 import { Reveal } from "@/components/motion/reveal";
 import { TextReveal } from "@/components/motion/text-reveal";
-import { CtaLink } from "@/components/site/cta";
 import { IsoHouse } from "@/components/home/iso-house";
 
 /**
  * Hero: texto + edificio isométrico interactivo (estilo del render de Formis).
- * - Móvil en vertical: titular, texto y botón a los trabajos; debajo el edificio, encogido
+ * - Móvil en vertical: titular y texto; debajo el edificio, encogido
  *   para que quepa entero en la primera pantalla (su ancho sale de la altura visible, 100svh).
  * - Móvil en horizontal y escritorio (≥1024px): dos columnas, texto a la izquierda y edificio a la derecha.
  */
@@ -25,29 +23,26 @@ export function Hero() {
         <div className="max-w-2xl lg:max-w-none">
           <TextReveal
             as="h1"
-            parts={["Especialistas en", { em: "cristalería" }, "y aluminio"]}
-            className="max-w-[14ch] text-[clamp(2rem,9.5vw,3.4rem)] font-medium leading-[1.03] sm:text-[clamp(3.2rem,8vw,4.4rem)] lg:text-[clamp(3.4rem,5.2vw,5rem)] land:text-[clamp(1.9rem,5vw,2.75rem)]"
+            parts={["Especialistas en", { em: "cristalería" }, "y", { em: "aluminio", className: "text-[#3d79b3]" }]}
+            className="max-w-none text-[clamp(2rem,9.5vw,3.4rem)] sm:max-w-[14ch] font-medium leading-[1.03] sm:text-[clamp(3.2rem,8vw,4.4rem)] lg:text-[clamp(3.4rem,5.2vw,5rem)] land:text-[clamp(1.9rem,5vw,2.75rem)]"
             delay={0.05}
           />
 
           <Reveal delay={0.3}>
             <p className="mt-3 max-w-xl text-base leading-snug text-ink-soft sm:mt-6 sm:text-lg sm:leading-relaxed land:mt-3 land:text-base land:leading-snug">
-              Soluciones profesionales en cristalería, mamparas, espejos y cerramientos para el Baix Vinalopó. Calidad
-              garantizada y servicio personalizado.
+              Más de 30 años de experiencia en todo tipo de acristalamientos y en soluciones de aluminio y PVC completas.
+              Calidad garantizada y servicio personalizado.
             </p>
-          </Reveal>
-
-          <Reveal delay={0.4} className="mt-4 flex flex-col gap-3 sm:mt-8 sm:flex-row sm:items-center sm:gap-6 land:mt-4 land:flex-row land:items-center land:gap-5">
-            <CtaLink href="/trabajos" icon={<Images />} className="w-full sm:w-auto land:w-auto">
-              Ver trabajos realizados
-            </CtaLink>
           </Reveal>
         </div>
 
         <Reveal delay={0.15} y={24} className="mt-3 sm:mt-10 lg:mt-0 land:mt-0">
           {/* El ancho se limita por la altura de la pantalla para que el edificio quepa entero al cargar. */}
           <div className="mx-auto w-full max-w-[640px]">
-            <IsoHouse className="mx-auto w-full max-w-[max(8rem,calc((100svh-24.5rem)*1.1))] sm:max-w-[calc((100svh-31rem)*1.1)] lg:max-w-none land:w-[calc((100svh-8rem)*1.1)] land:max-w-[calc((100svh-8rem)*1.1)]" />
+            <IsoHouse
+              className="mx-auto w-full land:w-[calc((100svh-8rem)*1.1)] land:max-w-[calc((100svh-8rem)*1.1)]"
+              artClassName="w-full max-w-[max(8rem,calc((100svh-26.5rem)*1.1))] sm:max-w-[calc((100svh-26rem)*1.1)] lg:max-w-none land:max-w-none"
+            />
           </div>
         </Reveal>
       </div>

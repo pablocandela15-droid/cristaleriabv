@@ -9,7 +9,7 @@ import { obtenerWeb } from "@/lib/web/datos";
 export async function About() {
   const { site, photos } = await obtenerWeb();
   return (
-    <section className="py-16 sm:py-24 lg:py-28">
+    <section className="pb-10 pt-9 sm:py-24 lg:py-28">
       <div className="container-site grid items-center gap-12 lg:grid-cols-2 lg:gap-20">
         <div>
           <Reveal>

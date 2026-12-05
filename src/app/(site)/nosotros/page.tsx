@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Image from "next/image";
-import { Award, Check, Gem, MapPin, Smile } from "lucide-react";
+import { Check } from "lucide-react";
 import { PageHeader } from "@/components/site/page-header";
 import { NumberTicker } from "@/components/motion/number-ticker";
 import { Reveal, RevealGroup, RevealItem } from "@/components/motion/reveal";
@@ -18,16 +18,9 @@ export const metadata: Metadata = {
 
 const why = [
   "Presupuestos transparentes y sin sorpresas",
-  "Asesoramiento gratuito y visita técnica gratis en Crevillente",
+  "Más de 30 años de experiencia en el sector",
   "Garantía en todos nuestros trabajos",
   "Plazos de entrega cumplidos",
-];
-
-const pillars = [
-  { icon: Award, title: "Más de 30 años", text: "De experiencia en el sector de la cristalería." },
-  { icon: MapPin, title: "Baix Vinalopó", text: "Servicio local con conocimiento de la zona." },
-  { icon: Gem, title: "Calidad garantizada", text: "Materiales premium y acabados profesionales." },
-  { icon: Smile, title: "Clientes satisfechos", text: "Miles de proyectos completados con éxito." },
 ];
 
 const initials = (name: string) =>
@@ -100,23 +93,7 @@ export default async function NosotrosPage() {
         </div>
       </section>
 
-      <section className="bg-navy-950 py-20 text-cream-100 sm:py-24">
-        <div className="container-site">
-          <RevealGroup className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {pillars.map((p) => (
-              <RevealItem key={p.title}>
-                <div className="glass-dark h-full rounded-2xl p-6">
-                  <p.icon aria-hidden className="size-6 text-gold-300" />
-                  <h3 className="mt-4 font-heading text-xl font-medium text-cream-100">{p.title}</h3>
-                  <p className="mt-2 text-[15px] text-cream-100/70">{p.text}</p>
-                </div>
-              </RevealItem>
-            ))}
-          </RevealGroup>
-        </div>
-      </section>
-
-      <section className="py-16 sm:py-24 lg:py-28">
+      <section className="pb-16 sm:pb-24 lg:pb-28">
         <div className="container-site">
           <div className="mx-auto max-w-2xl text-center">
             <span className="eyebrow justify-center">Nuestro equipo</span>
@@ -137,10 +114,8 @@ export default async function NosotrosPage() {
                     </span>
                     <div>
                       <h3 className="font-heading text-xl font-medium">{m.name}</h3>
-                      <p className="text-sm font-medium text-gold-600">{m.role}</p>
                     </div>
                   </div>
-                  <p className="mt-4 text-[15px] leading-relaxed text-ink-soft">{m.bio}</p>
                 </article>
               </RevealItem>
             ))}

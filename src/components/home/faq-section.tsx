@@ -17,7 +17,7 @@ export function FaqSection({ items, title = true }: { items?: Faq[]; title?: boo
   const [open, setOpen] = useState<number | null>(0);
 
   return (
-    <section id="faq" className="scroll-mt-24 py-16 sm:py-24 lg:py-28">
+    <section id="faq" className="scroll-mt-24 pb-16 pt-0 sm:py-24 lg:py-28">
       <div className="container-site grid gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">
         {title && (
           <div className="lg:sticky lg:top-32 lg:self-start">
@@ -29,7 +29,7 @@ export function FaqSection({ items, title = true }: { items?: Faq[]; title?: boo
               className="mt-4 text-[clamp(2.25rem,4.5vw,3.5rem)] font-medium leading-[1.06]"
             />
             <Reveal delay={0.15}>
-              <p className="mt-5 max-w-sm text-ink-soft">¿No encuentras tu respuesta? Escríbenos y te contestamos enseguida.</p>
+              <p className="mt-5 max-w-sm text-ink-soft">¿No encuentras tu respuesta? Escríbenos y te contestamos en cuanto podamos.</p>
               <a
                 href={whatsappLink("Hola, tengo una duda:", web.site.whatsapp)}
                 target="_blank"

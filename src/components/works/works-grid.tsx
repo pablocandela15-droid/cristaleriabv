@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, LayoutGroup, motion } from "motion/react";
-import { ArrowUpRight, ChevronLeft, ChevronRight, Expand } from "lucide-react";
+import { ArrowUpRight, ChevronLeft, ChevronRight, Expand, Search, X } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { useWeb } from "@/components/site/web-provider";
 import type { ServiceSlug } from "@/content/services";
@@ -193,13 +193,57 @@ export function WorksGrid({
   const nameOf = useServiceName();
   const [active, setActive] = useState<ServiceSlug | "todos">(initial);
   const [zoom, setZoom] = useState<number | null>(null);
-  const shown = active === "todos" ? works : works.filter((w) => w.category === active);
+  const [query, setQuery] = useState("");
+  // Fila de filtros en móvil: cada flecha de «hay más» se oculta al llegar a su extremo.
+  const [alFinal, setAlFinal] = useState(false);
+  const [alInicio, setAlInicio] = useState(true);
+  const porTipo = active === "todos" ? works : works.filter((w) => w.category === active);
+  // Buscador: por título del trabajo o nombre del tipo, sin distinguir mayúsculas ni tildes.
+  const q = normalizar(query.trim());
+  const shown = q
+    ? porTipo.filter((w) => normalizar(`${w.title} ${w.category ? nameOf(w.category) : ""}`).includes(q))
+    : porTipo;
   const tipos = services.filter((s) => works.some((w) => w.category === s.slug)).map((s) => s.slug);
 
   return (
     <div>
       {filter && (
-        <div role="tablist" aria-label="Filtrar trabajos" className="mb-8 flex flex-wrap gap-2">
+        <div className="relative mb-4 sm:mb-5 sm:max-w-sm">
+          <Search aria-hidden className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-ink-soft" />
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Buscar trabajos…"
+            aria-label="Buscar trabajos"
+            className="h-12 w-full rounded-full border border-navy-900/15 bg-cream-50 pl-11 pr-11 text-[16px] text-navy-900 placeholder:text-ink-soft focus:border-navy-900/40 focus:outline-none [&::-webkit-search-cancel-button]:hidden"
+          />
+          {query && (
+            <button
+              type="button"
+              onClick={() => setQuery("")}
+              aria-label="Borrar búsqueda"
+              className="absolute right-2 top-1/2 grid size-8 -translate-y-1/2 cursor-pointer place-items-center rounded-full text-ink-soft hover:bg-navy-900/5"
+            >
+              <X className="size-4" />
+            </button>
+          )}
+        </div>
+      )}
+      {/* Móvil: una sola fila deslizable, con degradado y flecha a la derecha para que se vea que hay más.
+          Desde sm: los filtros se reparten en varias filas. */}
+      {filter && (
+        <div className="relative -mx-4 mb-6 sm:mx-0 sm:mb-8">
+        <div
+          role="tablist"
+          aria-label="Filtrar trabajos"
+          onScroll={(e) => {
+            const el = e.currentTarget;
+            setAlFinal(el.scrollLeft + el.clientWidth >= el.scrollWidth - 8);
+            setAlInicio(el.scrollLeft <= 8);
+          }}
+          className="flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0 [&::-webkit-scrollbar]:hidden"
+        >
           {(["todos", ...tipos] as const).map((slug) => (
             <button
               key={slug}
@@ -207,7 +251,7 @@ export function WorksGrid({
               aria-selected={active === slug}
               onClick={() => setActive(slug)}
               className={cn(
-                "min-h-11 cursor-pointer rounded-full border px-4 text-sm transition-colors",
+                "min-h-10 shrink-0 cursor-pointer whitespace-nowrap rounded-full border px-4 text-sm transition-colors sm:min-h-11",
                 active === slug ? "border-navy-900 bg-navy-900 text-cream-100" : "border-navy-900/15 bg-cream-50 text-navy-900 hover:border-navy-900/40",
               )}
             >
@@ -215,10 +259,44 @@ export function WorksGrid({
             </button>
           ))}
         </div>
+          <div
+            aria-hidden
+            className={cn(
+              "pointer-events-none absolute inset-y-0 left-0 flex w-16 items-center justify-start bg-gradient-to-r from-cream-100 via-cream-100/80 to-transparent pb-1 pl-2 transition-opacity duration-300 sm:hidden",
+              alInicio && "opacity-0",
+            )}
+          >
+            <span className="grid size-7 animate-pulse place-items-center rounded-full border border-navy-900/10 bg-white text-navy-900 shadow-sm">
+              <ChevronLeft className="size-4" />
+            </span>
+          </div>
+          <div
+            aria-hidden
+            className={cn(
+              "pointer-events-none absolute inset-y-0 right-0 flex w-16 items-center justify-end bg-gradient-to-l from-cream-100 via-cream-100/80 to-transparent pb-1 pr-2 transition-opacity duration-300 sm:hidden",
+              alFinal && "opacity-0",
+            )}
+          >
+            <span className="grid size-7 animate-pulse place-items-center rounded-full border border-navy-900/10 bg-white text-navy-900 shadow-sm">
+              <ChevronRight className="size-4" />
+            </span>
+          </div>
+        </div>
+      )}
+
+      {shown.length === 0 && (
+        <p className="py-12 text-center text-ink-soft">
+          No hay trabajos que coincidan con «{query.trim()}».
+        </p>
       )}
 
       <WorkList works={shown} cols={cols} onZoom={setZoom} />
       <WorkLightbox works={shown} index={zoom} onIndex={setZoom} />
     </div>
   );
+}
+
+/** Minúsculas y sin tildes, para que «baño» encuentre «Bano» y al revés. */
+function normalizar(texto: string) {
+  return texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 }

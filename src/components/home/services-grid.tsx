@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 export async function ServicesGrid({ withHeading = true }: { withHeading?: boolean }) {
   const { services } = await obtenerWeb();
   return (
-    <section id="servicios" className="scroll-mt-24 py-16 sm:py-24 lg:py-28">
+    <section id="servicios" className={cn("scroll-mt-24 pb-10 sm:py-24 lg:py-28", withHeading ? "pt-0" : "pt-10")}>
       <div className="container-site">
         {withHeading && (
           <div className="mx-auto max-w-2xl text-center">
@@ -28,7 +28,7 @@ export async function ServicesGrid({ withHeading = true }: { withHeading?: boole
         )}
 
         {/* Móvil: carrusel horizontal deslizable. Tablet/escritorio: cuadrícula. */}
-        <p className={cn("flex items-center gap-1.5 text-sm text-ink-soft sm:hidden", withHeading ? "mt-10" : "mt-2")}>
+        <p className={cn("flex items-center gap-1.5 text-sm text-ink-soft sm:hidden", withHeading ? "mt-10" : "mt-0")}>
           Desliza para ver los 8 servicios <ArrowRight aria-hidden className="size-4" />
         </p>
         <RevealGroup

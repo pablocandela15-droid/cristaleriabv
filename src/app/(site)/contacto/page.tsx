@@ -85,7 +85,7 @@ export default async function ContactoPage() {
               <p className="flex items-start gap-3">
                 <Clock aria-hidden className="mt-0.5 size-5 shrink-0 text-gold-600" />
                 <span>
-                  <strong className="block font-medium text-navy-900">Horario</strong>
+                  <strong className="block font-medium text-navy-900">Horario de oficina</strong>
                   {site.hours.map((h) => (
                     <span key={h.days} className="block">
                       {h.days}: {h.time}

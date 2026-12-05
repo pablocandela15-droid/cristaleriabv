@@ -11,7 +11,7 @@ import { featuredWorks, type Work } from "@/content/works";
  */
 export function WorksPreview({ works = featuredWorks }: { works?: Work[] }) {
   return (
-    <section className="py-16 sm:py-24 lg:py-28">
+    <section className="pb-10 pt-10 sm:py-24 lg:py-28">
       <div className="container-site">
         <div className="mx-auto max-w-2xl text-center">
           <span className="eyebrow justify-center">Trabajos</span>
