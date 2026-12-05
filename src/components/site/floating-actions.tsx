@@ -19,22 +19,35 @@ export function FloatingActions() {
   // En el simulador (pantallas sin scroll con los botones abajo) taparían «Siguiente»: no se muestran (el WhatsApp
   // ya va en el resultado).
   const enSimulador = pathname.startsWith("/simulador");
-  // En la portada, en móvil y tablet (<1024px), no tapan el hero: aparecen al bajar un poco, cuando la
-  // zona «zona-sin-flotantes» del hero (su primera media pantalla) sale de la vista. Con IntersectionObserver
-  // el estado es correcto también al volver atrás o al recargar con el scroll restaurado (Safari).
+  // En la portada, en móvil y tablet (<1024px), no tapan el hero: aparecen al bajar, cuando la zona
+  // «zona-sin-flotantes» del hero (su primera media pantalla) ha salido por arriba.
+  // Se mide la zona en cada scroll buscándola de nuevo en la página, sin guardar el elemento: antes un
+  // IntersectionObserver se quedaba vigilando un hero que React ya había sustituido (al volver a la portada
+  // o al terminar de cargar), lo daba por «fuera de la vista» y en el iPhone los botones salían arriba del todo.
   const enPortada = pathname === "/";
   const [haBajado, setHaBajado] = useState(false);
   useEffect(() => {
     if (!enPortada) return;
-    const zona = document.getElementById("zona-sin-flotantes");
-    if (!zona || typeof IntersectionObserver === "undefined") {
-      const id = requestAnimationFrame(() => setHaBajado(true));
-      return () => cancelAnimationFrame(id);
-    }
-    // El observador avisa nada más empezar con el estado real (también tras volver a la portada).
-    const io = new IntersectionObserver(([e]) => setHaBajado(!e.isIntersecting));
-    io.observe(zona);
-    return () => io.disconnect();
+    const medir = () => {
+      const zona = document.getElementById("zona-sin-flotantes");
+      // Sin zona todavía (la portada aún se está pintando): se decide por lo bajado, media pantalla.
+      const fuera = zona ? zona.getBoundingClientRect().bottom <= 0 : window.scrollY > window.innerHeight / 2;
+      setHaBajado(fuera);
+    };
+    medir();
+    // Repasos al cargar: el hero puede terminar de pintarse o Safari restaurar el scroll sin evento.
+    const repasos = [100, 400, 1200].map((ms) => window.setTimeout(medir, ms));
+    window.addEventListener("scroll", medir, { passive: true });
+    window.addEventListener("resize", medir);
+    window.addEventListener("pageshow", medir);
+    window.visualViewport?.addEventListener("resize", medir);
+    return () => {
+      repasos.forEach((t) => window.clearTimeout(t));
+      window.removeEventListener("scroll", medir);
+      window.removeEventListener("resize", medir);
+      window.removeEventListener("pageshow", medir);
+      window.visualViewport?.removeEventListener("resize", medir);
+    };
   }, [enPortada]);
   const ocultosEnHero = enPortada && !haBajado;
   // Solo por debajo de lg: en escritorio siempre se ven.
