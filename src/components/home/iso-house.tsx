@@ -186,24 +186,35 @@ export function IsoHouse({ className, artClassName }: { className?: string; artC
     timers.current = [];
   };
 
-  /** Instala (o retira) todos los cristales en secuencia. */
-  const runAll = (install: boolean) => {
+  /**
+   * Instala (o retira) todos los cristales en secuencia. Con `conEtiquetas` (pantallas táctiles, donde no se puede
+   * pasar el ratón) va más despacio y enseña la etiqueta de cada cristal mientras se instala.
+   */
+  const runAll = (install: boolean, conEtiquetas = false) => {
     clearTimers();
-    const order = PANES.map((_, i) => i);
-    order.forEach((i, k) => {
+    const paso = install ? (conEtiquetas ? 650 : 140) : 50;
+    PANES.forEach((_, i) => {
       timers.current.push(
-        window.setTimeout(
-          () =>
-            setGlazed((prev) => {
-              const next = new Set(prev);
-              if (install) next.add(i);
-              else next.delete(i);
-              return next;
-            }),
-          k * (install ? 140 : 50),
-        ),
+        window.setTimeout(() => {
+          setGlazed((prev) => {
+            const next = new Set(prev);
+            if (install) next.add(i);
+            else next.delete(i);
+            return next;
+          });
+          if (conEtiquetas) setHover(i);
+        }, i * paso),
       );
     });
+    if (conEtiquetas) timers.current.push(window.setTimeout(() => setHover(null), PANES.length * paso + 900));
+  };
+
+  /** Táctil: al tocar un cristal se enseña su etiqueta unos segundos (no hay «pasar el ratón»). */
+  const etiquetaTimer = useRef<number | undefined>(undefined);
+  const enseñarEtiqueta = (i: number) => {
+    window.clearTimeout(etiquetaTimer.current);
+    setHover(i);
+    etiquetaTimer.current = window.setTimeout(() => setHover((h) => (h === i ? null : h)), 2500);
   };
 
   // Táctil o sin cursor: se acristala sola al aparecer en pantalla.
@@ -211,14 +222,20 @@ export function IsoHouse({ className, artClassName }: { className?: string; artC
     if (!inView) return;
     const fine = window.matchMedia("(pointer: fine)").matches;
     const t = window.setTimeout(() => {
-      if (!touched.current && (!fine || reduce)) runAll(true);
+      if (!touched.current && (!fine || reduce)) runAll(true, !fine && !reduce);
     }, 700);
     return () => window.clearTimeout(t);
     // runAll es estable a efectos prácticos (solo usa refs y setState).
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [inView, reduce]);
 
-  useEffect(() => clearTimers, []);
+  useEffect(
+    () => () => {
+      clearTimers();
+      window.clearTimeout(etiquetaTimer.current);
+    },
+    [],
+  );
 
   const glaze = (i: number) =>
     setGlazed((prev) => {
@@ -250,11 +267,18 @@ export function IsoHouse({ className, artClassName }: { className?: string; artC
                   key={i}
                   className="cursor-pointer"
                   onPointerEnter={(e) => {
+                    if (e.pointerType !== "mouse") return;
                     setHover(i);
-                    if (e.pointerType === "mouse" && !touched.current) glaze(i);
+                    if (!touched.current) glaze(i);
                   }}
-                  onPointerLeave={() => setHover((h) => (h === i ? null : h))}
-                  onClick={() => toggle(i)}
+                  onPointerLeave={(e) => {
+                    if (e.pointerType === "mouse") setHover((h) => (h === i ? null : h));
+                  }}
+                  onClick={(e) => {
+                    toggle(i);
+                    // Con el dedo (o el teclado) no hay cursor encima: la etiqueta sale al tocar.
+                    if ((e.nativeEvent as PointerEvent).pointerType !== "mouse") enseñarEtiqueta(i);
+                  }}
                 >
                   {/* Hueco sin cristal */}
                   {!isRail && <polygon points={g.quad} fill={p.face === "y" ? "#143552" : "#0d2840"} />}
@@ -342,10 +366,11 @@ export function IsoHouse({ className, artClassName }: { className?: string; artC
           ry.set(((e.clientX - r.left) / r.width - 0.5) * 9);
           rx.set(-((e.clientY - r.top) / r.height - 0.5) * 7);
         }}
-        onPointerLeave={() => {
+        onPointerLeave={(e) => {
           rx.set(0);
           ry.set(0);
-          setHover(null);
+          // Con el dedo, el «pointerleave» llega justo después de tocar: no se quita la etiqueta recién enseñada.
+          if (e.pointerType === "mouse") setHover(null);
         }}
       >
         <motion.div
@@ -543,7 +568,7 @@ export function IsoHouse({ className, artClassName }: { className?: string; artC
               type="button"
               onClick={() => {
                 touched.current = true;
-                runAll(true);
+                runAll(true, !window.matchMedia("(pointer: fine)").matches && !reduce);
               }}
               className="inline-flex min-h-10 shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-navy-900 px-3.5 text-[13px] font-medium text-cream-100 shadow-sm transition-colors hover:bg-navy-800"
             >

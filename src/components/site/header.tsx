@@ -110,32 +110,36 @@ export function Header() {
               >
                 <Menu className="size-5" />
               </SheetTrigger>
-              <SheetContent side="right" className="w-[88%] gap-0 border-l-navy-900/10 bg-cream-100 p-0 sm:max-w-sm">
+              <SheetContent
+                side="right"
+                className="h-dvh w-[88%] gap-0 overscroll-none border-l-navy-900/10 bg-cream-100 p-0 sm:max-w-sm"
+              >
                 <SheetTitle className="sr-only">Menú</SheetTitle>
-                <div className="flex h-[72px] items-center border-b border-navy-900/10 px-5">
+                <div className="flex h-16 shrink-0 items-center border-b border-navy-900/10 px-5 short:h-14">
                   <Logo className="h-10" />
                 </div>
-                <nav aria-label="Menú móvil" className="flex flex-1 flex-col overflow-y-auto px-3 py-4">
+                {/* En vertical todo cabe sin scroll (en pantallas bajas, short:, se compacta); en horizontal no cabe y se desliza dentro */}
+                <nav aria-label="Menú móvil" className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-3 py-3 short:py-2">
                   {/* En el menú móvil no sale Presupuesto: se llega desde cada servicio. */}
                   {nav.filter((item) => item.href !== "/presupuesto").map((item) => (
                     <SheetClose
                       key={item.href}
                       render={<Link href={item.href} />}
                       nativeButton={false}
-                      className="flex min-h-12 items-center justify-between rounded-lg px-3 font-heading text-xl text-navy-900 hover:bg-cream-200/60"
+                      className="flex min-h-11 items-center justify-between rounded-lg px-3 font-heading text-xl text-navy-900 hover:bg-cream-200/60 short:min-h-10 short:text-lg"
                     >
                       {item.label}
                       <ArrowRight aria-hidden className="size-4 text-gold-600" />
                     </SheetClose>
                   ))}
-                  <p className="mt-[4.5rem] px-3 text-xs font-medium uppercase tracking-[0.14em] text-ink-soft">Servicios</p>
+                  <p className="mt-5 px-3 text-xs short:mt-3 font-medium uppercase tracking-[0.14em] text-ink-soft">Servicios</p>
                   <div className="mt-2 grid grid-cols-2 gap-1">
                     {services.map((s) => (
                       <SheetClose
                         key={s.slug}
                         render={<Link href={`/servicios/${s.slug}`} />}
                         nativeButton={false}
-                        className="flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm text-ink hover:bg-cream-200/60"
+                        className="flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm text-ink hover:bg-cream-200/60 short:min-h-9"
                       >
                         <ServiceIcon slug={s.slug} className="size-4 text-navy-700" />
                         {s.name}
@@ -143,12 +147,12 @@ export function Header() {
                     ))}
                   </div>
                 </nav>
-                <div className="space-y-2 border-t border-navy-900/10 p-4">
+                <div className="grid shrink-0 gap-2 border-t border-navy-900/10 p-4 short:grid-cols-2 short:p-3">
                   {site.phones.map((p) => (
                     <a
                       key={p.tel}
                       href={`tel:${p.tel}`}
-                      className="flex min-h-12 items-center justify-center gap-2 rounded-lg bg-navy-900 text-cream-100"
+                      className="flex min-h-12 items-center justify-center gap-2 rounded-lg bg-navy-900 px-2 text-center text-cream-100 short:min-h-11 short:text-[13px]"
                     >
                       <Phone aria-hidden className="size-4 text-cream-200" />
                       {p.label ? `${p.label}: ${p.display}` : p.display}

@@ -11,6 +11,8 @@
  */
 
 @custom-variant dark (&:is(.dark *));
+/* Pantallas bajas (móviles pequeños o con las barras del navegador) */
+@custom-variant short (@media (max-height: 700px));
 /* Móvil en horizontal (poca altura y menos de 1024 px de ancho) */
 @custom-variant land (@media (orientation: landscape) and (max-height: 540px) and (max-width: 1023.98px));
 

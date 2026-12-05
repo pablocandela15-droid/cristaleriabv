@@ -13,6 +13,15 @@ export function FloatingActions() {
   const { site } = useWeb();
   const { chat } = useSecciones();
   const pathname = usePathname();
+  // El HTML de la cabecera, el pie y estos botones se genera una vez para todas las páginas, sin saber en cuál
+  // se está: si el primer pintado dependiera de la ruta, React se quedaría con las clases del servidor (no las
+  // corrige al hidratar) y en la portada los botones salían arriba del todo. Por eso el primer pintado es igual
+  // en todas las páginas (ocultos en móvil) y la ruta solo cuenta desde que la página está montada.
+  const [montado, setMontado] = useState(false);
+  useEffect(() => {
+    const id = requestAnimationFrame(() => setMontado(true));
+    return () => cancelAnimationFrame(id);
+  }, []);
   // En la calculadora, en móvil y tablet, la barra inferior de precio ocupa ese
   // espacio y los botones taparían opciones: se muestran solo en escritorio.
   const inCalculator = pathname.startsWith("/presupuesto");
@@ -49,7 +58,7 @@ export function FloatingActions() {
       window.visualViewport?.removeEventListener("resize", medir);
     };
   }, [enPortada]);
-  const ocultosEnHero = enPortada && !haBajado;
+  const ocultosEnHero = !montado || (enPortada && !haBajado);
   // Solo por debajo de lg: en escritorio siempre se ven.
   const aparicion = cn(
     "transition-[opacity,transform,visibility] duration-300",
@@ -66,7 +75,7 @@ export function FloatingActions() {
         data-zona="flotante"
         className={cn(
           "fixed bottom-4 left-4 z-40 size-14 place-items-center rounded-full bg-whatsapp text-white shadow-[0_12px_30px_-10px_rgb(31_143_78/0.7)] hover:scale-105 sm:bottom-6 sm:left-6 print:hidden",
-          enSimulador ? "hidden" : inCalculator ? "hidden lg:grid" : "grid",
+          montado && enSimulador ? "hidden" : montado && inCalculator ? "hidden lg:grid" : "grid",
           aparicion,
         )}
       >
@@ -76,7 +85,7 @@ export function FloatingActions() {
         <div
           className={cn(
             "pointer-events-none fixed bottom-4 right-4 z-40 sm:bottom-6 sm:right-6 land:bottom-4 land:right-4 print:hidden",
-            enSimulador ? "hidden" : inCalculator && "hidden lg:block",
+            montado && enSimulador ? "hidden" : montado && inCalculator && "hidden lg:block",
             aparicion,
           )}
         >
