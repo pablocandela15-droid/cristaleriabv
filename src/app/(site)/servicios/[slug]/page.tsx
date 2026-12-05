@@ -18,6 +18,7 @@ import { leerTarifas, obtenerWeb } from "@/lib/web/datos";
 import { esServicio, trabajosDeServicio } from "@/lib/web/mezclar";
 import { breadcrumbJsonLd, faqJsonLd, JsonLd, serviceJsonLd } from "@/lib/seo/jsonld";
 import { zonas } from "@/content/zonas";
+import { ZonaLinks } from "@/components/site/zona-links";
 
 export function generateStaticParams() {
   return services.map((s) => ({ slug: s.slug }));
@@ -178,18 +179,7 @@ async function ServiceContent({ params }: { params: PageProps<"/servicios/[slug]
             Medimos, fabricamos e instalamos desde nuestro taller de {site.address.city}. Trabajamos en todo el Baix Vinalopó y en
             buena parte de la provincia de Alicante:
           </p>
-          <ul className="mt-5 flex flex-wrap gap-2">
-            {zonas.map((z) => (
-              <li key={z.slug}>
-                <Link
-                  href={`/cristaleria/${z.slug}`}
-                  className="inline-flex min-h-10 items-center rounded-full border border-navy-900/15 bg-cream-50 px-3.5 text-sm text-navy-900 transition-colors hover:border-navy-900/40"
-                >
-                  {service.name} en {z.name}
-                </Link>
-              </li>
-            ))}
-          </ul>
+          <ZonaLinks zonas={zonas} prefijo={`${service.name} en`} className="mt-5" />
           <h2 className="mt-14 text-2xl font-medium sm:text-3xl">Otros servicios</h2>
           <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {others.map((s) => (

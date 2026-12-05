@@ -6,10 +6,11 @@ import { ArrowRight, Calculator, Car, Clock, MapPin, Phone } from "lucide-react"
 import { PageHeader } from "@/components/site/page-header";
 import { CtaLink } from "@/components/site/cta";
 import { ServiceIcon } from "@/components/site/service-icon";
+import { ZonaLinks } from "@/components/site/zona-links";
 import { FaqSection } from "@/components/home/faq-section";
 import type { Faq } from "@/content/faq";
 import { addressLine, mapsLink, type Site } from "@/content/site";
-import { desplazamiento, nombreCompleto, textoDesplazamiento, zonaBySlug, zonas, type Zona } from "@/content/zonas";
+import { aUnosKm, desplazamiento, nombreCompleto, textoDesplazamiento, zonaBySlug, zonas, type Zona } from "@/content/zonas";
 import { TRAVEL_BLOCK_KM, TRAVEL_RATE_EUR } from "@/lib/travel";
 import { breadcrumbJsonLd, faqJsonLd, JsonLd, negocioId } from "@/lib/seo/jsonld";
 import { obtenerWeb } from "@/lib/web/datos";
@@ -28,7 +29,7 @@ export async function generateMetadata(props: PageProps<"/cristaleria/[zona]">):
     title: `Cristalería en ${nombreCompleto(zona)}: mamparas, espejos y aluminio`,
     description: local
       ? `Cristalería en ${zona.name} (${site.address.province}) con taller propio en ${site.address.street}. Mamparas, espejos, cerramientos, aluminio y cristal a medida. Visita técnica gratis en ${zona.name}.`
-      : `Cristaleros en ${zona.name}: mamparas de baño, espejos, cerramientos, aluminio y cristal a medida. Taller en ${site.address.city}, a ${Math.round(desplazamiento(zona.name)?.km ?? 0)} km. Pide presupuesto.`,
+      : `Cristaleros en ${zona.name}: mamparas de baño, espejos, cerramientos, aluminio y cristal a medida. Taller en ${site.address.city}${desplazamiento(zona.name) ? `, ${aUnosKm(desplazamiento(zona.name))}` : ""}. Pide presupuesto.`,
     alternates: { canonical: `/cristaleria/${zona.slug}` },
   };
 }
@@ -53,14 +54,14 @@ function preguntasZona(site: Site, zona: Zona): Faq[] {
       q: `¿Trabajáis en ${zona.name}?`,
       a: local
         ? `Sí. Nuestro taller está en ${addressLine(site)}, así que ${zona.name} es nuestra casa${pedanias.length ? `, incluidas ${pedanias.join(" y ")}` : ""}. Medimos, fabricamos e instalamos con nuestro propio equipo.`
-        : `Sí. Vamos a ${zona.name}${pedanias.length ? ` (también a ${pedanias.join(", ")})` : ""} desde nuestro taller de ${site.address.city}, a unos ${Math.round(d?.km ?? 0)} km por carretera. Medimos, fabricamos e instalamos con nuestro propio equipo.`,
+        : `Sí. Vamos a ${zona.name}${pedanias.length ? ` (también a ${pedanias.join(", ")})` : ""} desde nuestro taller de ${site.address.city}${d ? `, ${aUnosKm(d)} por carretera` : ""}. Medimos, fabricamos e instalamos con nuestro propio equipo.`,
       tags: [],
     },
     {
       q: `¿Cuánto cuesta la visita técnica en ${zona.name}?`,
       a: d?.gratis
         ? `En ${zona.name} la visita técnica para tomar medidas es gratis.`
-        : `La visita técnica es gratis dentro de ${site.address.city}. Fuera, cobramos ${TRAVEL_RATE_EUR} € por cada ${TRAVEL_BLOCK_KM} km (o fracción) desde el taller: a ${zona.name} son ${textoDesplazamiento(d)}.`,
+        : `La visita técnica es gratis dentro de ${site.address.city}. Fuera, cobramos ${TRAVEL_RATE_EUR} € por cada ${TRAVEL_BLOCK_KM} km (o fracción) desde el taller: ${d ? `a ${zona.name} son ${textoDesplazamiento(d)}.` : `para ${zona.name}, consúltanos y te lo decimos al momento.`}`,
       tags: [],
     },
     {
@@ -113,7 +114,7 @@ async function ZonaContent({ params }: { params: PageProps<"/cristaleria/[zona]"
         intro={
           local
             ? `Somos ${site.name}, la cristalería de ${zona.name}${zona.valenciano ? ` (${zona.valenciano})` : ""}. Más de ${site.yearsExperience} años haciendo mamparas, espejos, cerramientos, aluminio y cristal a medida desde nuestro taller de ${site.address.street}.`
-            : `${site.name} trabaja en ${zona.name}${zona.valenciano ? ` (${zona.valenciano})` : ""} desde su taller de ${site.address.city}, a unos ${Math.round(d?.km ?? 0)} km. Más de ${site.yearsExperience} años haciendo mamparas, espejos, cerramientos, aluminio y cristal a medida.`
+            : `${site.name} trabaja en ${zona.name}${zona.valenciano ? ` (${zona.valenciano})` : ""} desde su taller de ${site.address.city}${d ? `, ${aUnosKm(d)}` : ""}. Más de ${site.yearsExperience} años haciendo mamparas, espejos, cerramientos, aluminio y cristal a medida.`
         }
         crumbs={crumbs}
       >
@@ -160,7 +161,7 @@ async function ZonaContent({ params }: { params: PageProps<"/cristaleria/[zona]"
               <p className="mt-2 text-[15px] text-ink-soft">
                 {d?.gratis
                   ? `Gratis en ${zona.name}.`
-                  : `A ${zona.name}: ${textoDesplazamiento(d)}. Gratis dentro de ${site.address.city}; fuera, ${TRAVEL_RATE_EUR} € por cada ${TRAVEL_BLOCK_KM} km.`}
+                  : d ? `A ${zona.name}: ${textoDesplazamiento(d)}. Gratis dentro de ${site.address.city}; fuera, ${TRAVEL_RATE_EUR} € por cada ${TRAVEL_BLOCK_KM} km.` : `Gratis dentro de ${site.address.city}; fuera, ${TRAVEL_RATE_EUR} € por cada ${TRAVEL_BLOCK_KM} km desde el taller.`}
               </p>
             </div>
             <div className="rounded-2xl border border-navy-900/10 bg-cream-50 p-6">
@@ -192,18 +193,7 @@ async function ZonaContent({ params }: { params: PageProps<"/cristaleria/[zona]"
       <section className="pb-16 sm:pb-24 lg:pb-28">
         <div className="container-site">
           <h2 className="text-2xl font-medium sm:text-3xl">También trabajamos en</h2>
-          <ul className="mt-5 flex flex-wrap gap-2">
-            {otras.map((z) => (
-              <li key={z.slug}>
-                <Link
-                  href={`/cristaleria/${z.slug}`}
-                  className="inline-flex min-h-10 items-center rounded-full border border-navy-900/15 bg-cream-50 px-3.5 text-sm text-navy-900 transition-colors hover:border-navy-900/40"
-                >
-                  Cristalería en {z.name}
-                </Link>
-              </li>
-            ))}
-          </ul>
+          <ZonaLinks zonas={otras} className="mt-5" />
         </div>
       </section>
     </>

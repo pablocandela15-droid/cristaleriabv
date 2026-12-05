@@ -13,7 +13,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/cristaleria" },
 };
 
-const comarcas = ["Baix Vinalopó", "l'Alacantí", "Vinalopó Medio", "Vega Baja"];
+const comarcas = ["Baix Vinalopó", "l'Alacantí", "Vinalopó Medio", "Vega Baja", "Región de Murcia"];
 
 export default async function ZonasPage() {
   const { site } = await obtenerWeb();
