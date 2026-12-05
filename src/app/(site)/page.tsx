@@ -8,12 +8,9 @@ import { WorksPreview } from "@/components/home/works-preview";
 import { FaqSection } from "@/components/home/faq-section";
 import { ContactCta } from "@/components/home/contact-cta";
 import { obtenerWeb } from "@/lib/web/datos";
-import { faqsPorIndice } from "@/lib/web/mezclar";
 
 export default async function HomePage() {
   const web = await obtenerWeb();
-  /** Las 5 preguntas frecuentes de la home: visita, plazos, presupuesto, garantía y pago. */
-  const homeFaqs = faqsPorIndice(web.faqs, [9, 0, 5, 3, 8], 5);
   return (
     <>
       <Hero />
@@ -23,7 +20,8 @@ export default async function HomePage() {
       <Process />
       <CalculatorBand />
       <WorksPreview works={web.featured} />
-      <FaqSection items={homeFaqs} />
+      {/* Todas las preguntas del panel (Web > Contenido), en su orden. */}
+      <FaqSection items={web.faqs} />
       <ContactCta />
     </>
   );
