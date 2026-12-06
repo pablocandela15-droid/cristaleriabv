@@ -157,7 +157,7 @@ async function ServiceContent({ params }: { params: PageProps<"/servicios/[slug]
           <div className="flex flex-wrap items-end justify-between gap-6">
             <div>
               <span className="eyebrow text-gold-300">Inspiración</span>
-              <h2 className="mt-3 text-[clamp(2rem,4vw,3rem)] font-medium text-cream-100">Ideas de {service.name.toLowerCase()}</h2>
+              <h2 className="mt-3 text-[clamp(2rem,4vw,3rem)] font-medium text-cream-100">Ideas de {service.name.toLowerCase().replace(/\bpvc\b/g, "PVC")}</h2>
             </div>
             <Link href="/trabajos" className="inline-flex min-h-11 items-center gap-2 text-cream-200 underline-offset-4 hover:underline">
               Ver todos los trabajos <ArrowRight aria-hidden className="size-4" />
@@ -193,7 +193,7 @@ async function ServiceContent({ params }: { params: PageProps<"/servicios/[slug]
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block font-medium text-navy-900">{s.name}</span>
-                  <span className="block truncate text-sm text-ink-soft">{s.short}</span>
+                  <span className="line-clamp-2 block text-sm text-ink-soft">{s.short}</span>
                 </span>
                 <ArrowRight aria-hidden className="size-4 text-navy-900 transition-transform group-hover:translate-x-1" />
               </Link>

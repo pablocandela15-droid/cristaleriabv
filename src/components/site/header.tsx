@@ -120,8 +120,7 @@ export function Header() {
                 </div>
                 {/* En vertical todo cabe sin scroll (en pantallas bajas, short:, se compacta); en horizontal no cabe y se desliza dentro */}
                 <nav aria-label="Menú móvil" className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-3 py-3 short:py-2">
-                  {/* En el menú móvil no sale Presupuesto: se llega desde cada servicio. */}
-                  {nav.filter((item) => item.href !== "/presupuesto").map((item) => (
+                  {nav.map((item) => (
                     <SheetClose
                       key={item.href}
                       render={<Link href={item.href} />}

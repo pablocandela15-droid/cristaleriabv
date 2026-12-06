@@ -184,13 +184,13 @@ function CalculatorInner({ initial, producto }: { initial: CategoryId | null; pr
     <div ref={topRef} className="scroll-mt-28" data-zona="calculadora">
       {/* Indicador de pasos */}
       <nav aria-label="Pasos de la calculadora" className="mb-8 print:hidden">
-        <ol className="relative flex items-center gap-2 overflow-x-auto pb-1 sm:gap-3">
+        <ol className="relative flex items-center gap-1.5 overflow-x-auto pb-1 min-[360px]:gap-2 sm:gap-3">
           {STEPS.map((label, i) => {
             const done = i < step;
             const current = i === step;
             const clickable = i < step;
             return (
-              <li key={label} className="flex shrink-0 items-center gap-2 sm:gap-3">
+              <li key={label} className="flex shrink-0 items-center gap-1.5 min-[360px]:gap-2 sm:gap-3">
                 <button
                   type="button"
                   disabled={!clickable}
@@ -215,7 +215,8 @@ function CalculatorInner({ initial, producto }: { initial: CategoryId | null; pr
                   {/* En móvil solo se lee el nombre del paso actual */}
                   <span className={cn(!current && "sr-only sm:not-sr-only")}>{label}</span>
                 </button>
-                {i < STEPS.length - 1 && <span aria-hidden className="h-px w-4 bg-navy-900/15 sm:w-8" />}
+                {/* En móviles de 320 px no caben las rayas: sin ellas se ven los 4 pasos */}
+                {i < STEPS.length - 1 && <span aria-hidden className="hidden h-px w-4 bg-navy-900/15 min-[360px]:block sm:w-8" />}
               </li>
             );
           })}

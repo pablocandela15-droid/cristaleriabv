@@ -3,7 +3,7 @@ import { forwardRef, useId, type ComponentProps, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 const control =
-  "w-full rounded-xl border border-input bg-white px-3.5 text-[15px] text-ink shadow-[inset_0_1px_2px_rgb(6_26_46/0.04)] outline-none transition-colors placeholder:text-ink-soft/80 hover:border-navy-900/30 focus:border-navy-700 focus:ring-[3px] focus:ring-navy-700/15 disabled:cursor-not-allowed disabled:opacity-60 aria-[invalid=true]:border-destructive aria-[invalid=true]:ring-destructive/15";
+  "w-full rounded-xl border border-input bg-white px-3.5 text-[15px] text-ink shadow-[inset_0_1px_2px_rgb(6_26_46/0.04)] outline-none transition-colors placeholder:text-ink-soft/55 hover:border-navy-900/30 focus:border-navy-700 focus:ring-[3px] focus:ring-navy-700/15 disabled:cursor-not-allowed disabled:opacity-60 aria-[invalid=true]:border-destructive aria-[invalid=true]:ring-destructive/15";
 
 type FieldProps = {
   label: ReactNode;
@@ -126,7 +126,7 @@ export function ChoiceChips<T extends string>({
               className="sr-only"
             />
             <span>{o.label}</span>
-            {o.hint && <span className={cn("text-xs", checked ? "text-cream-200/80" : "text-ink-soft")}>{o.hint}</span>}
+            {o.hint && <span className={cn("whitespace-nowrap text-xs", checked ? "text-cream-200/80" : "text-ink-soft")}>{o.hint}</span>}
           </label>
         );
       })}

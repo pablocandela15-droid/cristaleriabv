@@ -26,14 +26,14 @@ export function PageHeader({
         <nav aria-label="Migas de pan" className="mb-6">
           <ol className="flex flex-wrap items-center gap-1 text-sm text-ink-soft">
             <li>
-              <Link href="/" className="hover:text-navy-900">
+              <Link href="/" className="-my-2 inline-block py-2 hover:text-navy-900">
                 Inicio
               </Link>
             </li>
             {crumbs.map((c) => (
               <li key={c.href} className="flex items-center gap-1">
                 <ChevronRight aria-hidden className="size-3.5" />
-                <Link href={c.href} className="hover:text-navy-900">
+                <Link href={c.href} className="-my-2 inline-block py-2 hover:text-navy-900">
                   {c.label}
                 </Link>
               </li>

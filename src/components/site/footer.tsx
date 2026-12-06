@@ -55,7 +55,7 @@ export async function Footer() {
             <SuscripcionPie />
           </section>
         )}
-        <div className="grid gap-12 lg:grid-cols-[1.3fr_0.8fr_1fr_1.2fr] lg:gap-10">
+        <div className="grid gap-12 md:grid-cols-2 md:gap-x-10 lg:grid-cols-[1.3fr_0.8fr_1fr_1.2fr] lg:gap-10">
           {/* Marca */}
           <div className="max-w-sm">
             <Logo tone="light" className="h-14" />
@@ -84,7 +84,7 @@ export async function Footer() {
           </div>
 
           {/* Navegación + servicios: dos columnas también en móvil */}
-          <div className="grid grid-cols-2 gap-8 lg:contents">
+          <div className="grid grid-cols-2 gap-8 md:order-3 md:col-span-2 lg:contents">
             <nav aria-label="Pie de página">
               <h2 className={heading}>Navegación</h2>
               <ul className="mt-4 space-y-0.5">
@@ -117,8 +117,8 @@ export async function Footer() {
             </div>
           </div>
 
-          {/* Contacto */}
-          <div>
+          {/* Contacto: en tablet, a la derecha de la marca (sin dejar media fila vacía) */}
+          <div className="md:order-2 lg:order-none">
             <h2 className={heading}>Contacto</h2>
             <ul className="mt-4 space-y-3 text-[15px] text-cream-100/75">
               {site.phones.map((p) => (

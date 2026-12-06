@@ -221,7 +221,7 @@ export function VisitBooking({
       <Honeypot value={form.website} onChange={(v) => set("website", v)} />
 
       {config.tipos.length > 1 && (
-        <Field label="¿Qué necesitas?" hint="La duración es orientativa.">
+        <Field label="Tipo de visita" hint="La duración es orientativa.">
           {(p) => (
             <ChoiceChips
               id={p.id}

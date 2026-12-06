@@ -46,7 +46,7 @@ export default async function NosotrosPage() {
       <section className="pb-16 sm:pb-24 lg:pb-28">
         <div className="container-site grid items-center gap-12 lg:grid-cols-2 lg:gap-20">
           <Reveal y={30} className="relative">
-            <div className="relative aspect-[4/5] overflow-hidden rounded-[26px] shadow-[0_40px_80px_-40px_rgb(6_26_46/0.55)]">
+            <div className="relative aspect-[4/5] overflow-hidden rounded-[26px] sm:aspect-[16/10] lg:aspect-[4/5] shadow-[0_40px_80px_-40px_rgb(6_26_46/0.55)]">
               <Image src={photos.aboutHands.src} alt={photos.aboutHands.alt} fill sizes="(min-width: 1024px) 560px, 100vw" className="object-cover" />
             </div>
             <div className="absolute -bottom-6 right-4 rounded-2xl border border-gold-400/50 bg-navy-900 p-5 text-cream-100 shadow-layered sm:right-8">

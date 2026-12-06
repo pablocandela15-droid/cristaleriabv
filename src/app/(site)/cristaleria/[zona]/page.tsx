@@ -109,7 +109,7 @@ async function ZonaContent({ params }: { params: PageProps<"/cristaleria/[zona]"
     <>
       <JsonLd data={[servicioZona, breadcrumbJsonLd(site, crumbs), faqJsonLd(preguntas)]} />
       <PageHeader
-        eyebrow={`${zona.comarca} · ${site.address.province}`}
+        eyebrow={zona.comarca === "Región de Murcia" ? zona.comarca : `${zona.comarca} · ${site.address.province}`}
         title={["Cristalería en", { em: zona.name }]}
         intro={
           local
