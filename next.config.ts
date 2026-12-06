@@ -39,6 +39,8 @@ const nextConfig: NextConfig = {
     return [
       { source: "/admin", destination: PANEL_URL, permanent: false },
       { source: "/admin/:path*", destination: PANEL_URL, permanent: false },
+      // Fotos del catálogo de mamparas: antes con la marca en la ruta; las direcciones antiguas siguen funcionando.
+      { source: "/conocimiento/profiltek/profiltek-:foto([a-z0-9-]+).webp", destination: "/conocimiento/mamparas/:foto.webp", permanent: true },
     ];
   },
   // Enlace de los cambios de hora de las visitas técnicas (/visita/<código>): lo atiende la página estática /visita,

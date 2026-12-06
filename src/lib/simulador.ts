@@ -109,9 +109,20 @@ export function opcionesDe(m: ModeloMampara): { acabados: string[]; vidrios: str
 }
 
 /** El modelo que contiene esa foto del catálogo (la que el cliente vio en el asistente). */
-export function modeloDeFoto(modelos: ModeloMampara[], fotoId: string | null): ModeloMampara | undefined {
+/** Las fotos del catálogo se llamaban «profiltek-…»: los enlaces antiguos siguen encontrando su foto. */
+const sinMarca = (id: string) => id.replace(/^profiltek-/, "");
+
+/** El id de la foto del catálogo que corresponde a `fotoId` (también con el nombre antiguo, con la marca). */
+export function idDeFoto(modelos: ModeloMampara[], fotoId: string | null): string | undefined {
   if (!fotoId) return undefined;
-  return modelos.find((m) => m.fotos.some((f) => f.id === fotoId));
+  const buscado = sinMarca(fotoId);
+  for (const m of modelos) for (const f of m.fotos) if (f.id === fotoId || sinMarca(f.id) === buscado) return f.id;
+  return undefined;
+}
+
+export function modeloDeFoto(modelos: ModeloMampara[], fotoId: string | null): ModeloMampara | undefined {
+  const id = idDeFoto(modelos, fotoId);
+  return id ? modelos.find((m) => m.fotos.some((f) => f.id === id)) : undefined;
 }
 
 const texto = (v: unknown) => (typeof v === "string" ? v : "");

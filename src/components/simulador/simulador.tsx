@@ -35,6 +35,7 @@ import {
   fotoDe,
   muestraDe,
   generar,
+  idDeFoto,
   modeloDeFoto,
   MUESTRA_ACABADO,
   nombreAcabado,
@@ -209,7 +210,7 @@ export function Simulador() {
       .then((c) => {
         setCatalogo(c);
         const m = modeloDeFoto(c.modelos, fotoInicial);
-        if (m) elegirModelo(m, fotoInicial ?? undefined);
+        if (m) elegirModelo(m, idDeFoto(c.modelos, fotoInicial));
       })
       .catch((e) => {
         if (!(e instanceof DOMException && e.name === "AbortError")) setErrorCatalogo(true);
