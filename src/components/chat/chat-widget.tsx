@@ -312,7 +312,7 @@ export function ChatWidget() {
         const vistas = next.flatMap((m) => m.fotos?.map((f) => f.id) ?? []).slice(-60);
         const res = await callFunction<RespuestaChat>(
           "web-chat",
-          { messages: next.slice(-10).map(({ role, content: c }) => ({ role, content: c })), page: window.location.pathname, fotos_vistas: vistas },
+          { messages: next.slice(-20).map(({ role, content: c }) => ({ role, content: c })), page: window.location.pathname, fotos_vistas: vistas },
           AbortSignal.timeout(30_000),
         );
         fotos = (Array.isArray(res.fotos) ? res.fotos : []).filter(esFotoChat).slice(0, 4)
