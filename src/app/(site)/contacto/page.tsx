@@ -6,6 +6,7 @@ import { ContactForm } from "@/components/forms/contact-form";
 import { Reveal } from "@/components/motion/reveal";
 import { addressLine, mapsLink, whatsappLink } from "@/content/site";
 import { obtenerWeb } from "@/lib/web/datos";
+import { cn } from "@/lib/utils";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { site } = await obtenerWeb();
@@ -22,6 +23,7 @@ export default async function ContactoPage() {
   const fullAddress = addressLine(site);
   const { lat, lon } = site.address;
   const bbox = [lon - 0.008, lat - 0.004, lon + 0.008, lat + 0.004].join(",");
+  const unSoloTelefono = site.phones.length <= 1;
   const whatsappPhone = site.phones.find((p) => p.tel.replace(/\D/g, "") === site.whatsapp)?.display ?? site.phones[0]?.display;
   return (
     <>
@@ -34,7 +36,8 @@ export default async function ContactoPage() {
 
       {/* Móvil: teléfonos en dos columnas; WhatsApp y email a todo el ancho. */}
       <section className="pb-14 sm:pb-16">
-        <div className="container-site grid grid-cols-1 gap-3 min-[380px]:grid-cols-2 sm:gap-4 lg:grid-cols-4">
+        {/* Con un solo teléfono son 3 tarjetas: van en una fila de 3 desde tablet; con dos, la rejilla de 2 + 2 (4 en escritorio) */}
+        <div className={cn("container-site grid grid-cols-1 gap-3 sm:gap-4", unSoloTelefono ? "sm:grid-cols-3" : "min-[380px]:grid-cols-2 lg:grid-cols-4")}>
           {site.phones.map((p) => (
             <a key={p.tel} href={`tel:${p.tel}`} className="group rounded-2xl border border-navy-900/10 bg-cream-50 p-4 transition-colors hover:border-navy-900/30 sm:p-5">
               <Phone aria-hidden className="size-5 text-gold-600" />
@@ -46,7 +49,7 @@ export default async function ContactoPage() {
             href={whatsappLink("Hola, quería hacer una consulta.", site.whatsapp)}
             target="_blank"
             rel="noopener noreferrer"
-            className="rounded-2xl border border-whatsapp/30 min-[380px]:col-span-2 lg:col-span-1 bg-whatsapp/5 p-4 transition-colors hover:border-whatsapp/60 sm:p-5"
+            className={cn("rounded-2xl border border-whatsapp/30 bg-whatsapp/5 p-4 transition-colors hover:border-whatsapp/60 sm:p-5", !unSoloTelefono && "min-[380px]:col-span-2 lg:col-span-1")}
           >
             <MessageCircle aria-hidden className="size-5 text-whatsapp" />
             <p className="mt-3 text-sm text-ink-soft">WhatsApp</p>
@@ -54,7 +57,7 @@ export default async function ContactoPage() {
           </a>
           <a
             href={`mailto:${site.email}`}
-            className="rounded-2xl border border-navy-900/10 bg-cream-50 p-4 transition-colors hover:border-navy-900/30 min-[380px]:col-span-2 sm:p-5 lg:col-span-1"
+            className={cn("rounded-2xl border border-navy-900/10 bg-cream-50 p-4 transition-colors hover:border-navy-900/30 sm:p-5", !unSoloTelefono && "min-[380px]:col-span-2 lg:col-span-1")}
           >
             <Mail aria-hidden className="size-5 text-gold-600" />
             <p className="mt-3 text-sm text-ink-soft">Email</p>

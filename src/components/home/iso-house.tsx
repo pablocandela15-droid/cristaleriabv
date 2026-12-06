@@ -605,9 +605,9 @@ export function IsoHouse({ className, artClassName }: { className?: string; artC
               exit={{ opacity: 0 }}
               className="flex min-h-11 items-center gap-1.5 text-center text-[13px] text-ink-soft"
             >
-              <MousePointer2 aria-hidden className="hidden size-3.5 md:block" />
-              <span className="hidden md:inline">Pasa el cursor por las ventanas para instalar los cristales</span>
-              <span className="md:hidden">Toca una ventana para quitar o poner su cristal</span>
+              <MousePointer2 aria-hidden className="hidden size-3.5 pointer-fine:md:block" />
+              <span className="hidden pointer-fine:md:inline">Pasa el cursor por las ventanas para instalar los cristales</span>
+              <span className="pointer-fine:md:hidden">Toca una ventana para quitar o poner su cristal</span>
             </motion.p>
           )}
         </AnimatePresence>

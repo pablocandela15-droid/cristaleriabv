@@ -1,8 +1,11 @@
+import type { Metadata } from "next";
 import { Calculator, Home } from "lucide-react";
 import { CtaLink } from "@/components/site/cta";
 import { Header } from "@/components/site/header";
 import { Footer } from "@/components/site/footer";
 import { Registrar404 } from "@/components/site/registrar-404";
+
+export const metadata: Metadata = { title: "Página no encontrada", robots: { index: false } };
 
 export default function NotFound() {
   return (

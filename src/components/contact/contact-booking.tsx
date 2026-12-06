@@ -22,7 +22,7 @@ export function ContactBooking() {
                 {...p}
                 value={service}
                 onChange={(e) => setService(e.target.value)}
-                placeholder="Selecciona el tipo de trabajo"
+                placeholder="Elige el trabajo"
                 options={services.map((s) => ({ value: s.name, label: s.name }))}
               />
             )}
@@ -31,7 +31,7 @@ export function ContactBooking() {
         </div>
       </div>
       <div className="rounded-2xl border border-navy-900/10 bg-cream-50 p-5 sm:p-6">
-        <h3 className="font-heading text-lg font-medium">2. Tus datos</h3>
+        <h3 className="font-heading text-lg font-medium">2. Reserva la visita</h3>
         <div className="mt-4">
           <BookingForm service={service || undefined} travel={travel} />
         </div>

@@ -53,7 +53,7 @@ export default async function ZonasPage() {
             );
           })}
           <p className="text-[15px] text-ink-soft">
-            ¿Tu población no está en la lista? Trabajamos en más sitios de la provincia: {site.serviceArea}
+            ¿Tu población no está en la lista? Trabajamos en más sitios de la provincia de Alicante: pregúntanos sin compromiso.
           </p>
         </div>
       </section>

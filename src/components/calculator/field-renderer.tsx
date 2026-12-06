@@ -101,7 +101,7 @@ export function FieldRenderer({ field, values, onChange, showErrors }: Props) {
                 min={field.min}
                 max={field.max}
                 step={field.step ?? 1}
-                placeholder={field.placeholder}
+                placeholder={field.placeholder ? `Ej. ${field.placeholder}` : undefined}
                 value={value === undefined || value === null ? "" : String(value)}
                 onChange={(e) => onChange(field.id, e.target.value === "" ? "" : Number(e.target.value))}
               />

@@ -771,7 +771,7 @@ export function Simulador() {
         </div>
         <div className="shrink-0">
           <h1 className="text-balance text-[clamp(1.55rem,4.2vw,2.6rem)] font-medium leading-[1.05]">{titulos[paso].titulo}</h1>
-          {titulos[paso].sub && <p className="mt-1 truncate text-[14px] text-ink-soft sm:text-base">{titulos[paso].sub}</p>}
+          {titulos[paso].sub && <p className="mt-1 text-[14px] text-ink-soft sm:text-base">{titulos[paso].sub}</p>}
         </div>
 
         <div className="relative min-h-0 flex-1">
