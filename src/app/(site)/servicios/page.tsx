@@ -6,7 +6,7 @@ import { CalculatorBand } from "@/components/home/calculator-band";
 export const metadata: Metadata = {
   title: "Servicios de cristalería y aluminio",
   description:
-    "Mamparas, espejos, cerramientos, carpintería de aluminio, barandillas de vidrio, puertas de armario, paneles Dominó y cristal a medida en el Baix Vinalopó.",
+    "Mamparas, espejos, cerramientos, carpintería de aluminio, barandillas de vidrio, puertas de armario, Sistema DM y cristal a medida en el Baix Vinalopó.",
   alternates: { canonical: "/servicios" },
 };
 

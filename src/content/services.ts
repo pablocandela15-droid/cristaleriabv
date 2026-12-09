@@ -143,7 +143,7 @@ export const services: Service[] = [
   },
   {
     slug: "domino",
-    name: "Dominó",
+    name: "Sistema DM",
     short: "Paneles de vidrio decorativos y divisores",
     headline: "Paneles de vidrio decorativos y divisores",
     intro:

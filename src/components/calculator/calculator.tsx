@@ -320,7 +320,7 @@ function CalculatorInner({ initial, producto }: { initial: CategoryId | null; pr
                           onClick={() => choose("domino")}
                           className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl px-4 text-sm font-medium text-navy-900 hover:bg-cream-200/50"
                         >
-                          <ServiceIcon slug="domino" className="size-4" /> Dominó
+                          <ServiceIcon slug="domino" className="size-4" /> Sistema DM
                         </button>
                       )}
                     </div>
