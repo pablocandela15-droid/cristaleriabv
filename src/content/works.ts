@@ -2,7 +2,9 @@ import { servicePhotos, type Photo } from "@/content/images";
 import { services, type ServiceSlug } from "@/content/services";
 
 /**
- * Galería de trabajos por defecto (fotos de stock de referencia). Con Supabase,
+ * Galería de trabajos por defecto: primero las fotos reales de la cristalería
+ * (public/images/trabajos, encuadradas a 4:3 y retocadas) y después las de stock
+ * de referencia. Con Supabase,
  * las fotos que se suben en Web › Fotos del panel a cada tipo de trabajo
  * (`web_albumes` / `web_fotos`) sustituyen las de ese tipo en /trabajos, en la
  * galería de su servicio y en la portada (ver src/lib/web/mezclar.ts). Un tipo
@@ -38,14 +40,44 @@ const titles: Record<string, string> = {
   "otros/mesa-comedor-cristal.jpg": "Tablero de cristal para mesa",
 };
 
+/** Fotos reales de trabajos de la cristalería, por tipo y de mejor a peor. */
+const real = (category: ServiceSlug, file: string, title: string, alt: string): Work => ({
+  title,
+  category,
+  photo: { src: `/images/trabajos/${file}.webp`, alt },
+});
+
+export const realWorks: Work[] = [
+  real("mamparas", "mamparas-franjas-acido", "Mampara de ducha con franjas al ácido", "Mampara de ducha de vidrio templado con franjas mateadas en un baño de azulejo beige"),
+  real("mamparas", "mamparas-frontal-vinilo", "Mampara frontal con franjas translúcidas", "Mampara de ducha frontal con franjas translúcidas en un baño con zócalo rojo"),
+  real("mamparas", "mamparas-ducha-transparente", "Mampara de ducha de vidrio transparente", "Ducha a ras de suelo cerrada con mampara de vidrio transparente"),
+  real("espejos", "espejos-bano-led", "Espejo de baño a medida con luz LED", "Gran espejo sobre la encimera de un baño con tira de luz LED"),
+  real("espejos", "espejos-bano-moderno", "Espejo y mampara en baño moderno", "Baño moderno con espejo retroiluminado sobre el lavabo y mampara de vidrio con perfil de acero"),
+  real("espejos", "espejos-sala-entrenamiento", "Pared de espejo en sala de entrenamiento", "Paño de espejo de gran formato en una sala de entrenamiento con césped artificial"),
+  real("cerramientos", "cerramientos-porche-cortina", "Porche cerrado con cortina de cristal", "Porche cerrado con paneles de cristal sin perfiles verticales y techo acristalado"),
+  real("cerramientos", "cerramientos-terraza-cortina", "Terraza cerrada con cortina de cristal", "Terraza cubierta con pérgola cerrada por cortina de cristal de suelo a techo"),
+  real("cerramientos", "cerramientos-balcon-mar", "Balcón acristalado con vistas al mar", "Balcón cerrado con cortina de cristal y barandilla de vidrio mate, con vistas al mar"),
+  real("aluminio", "aluminio-corredera-negra", "Corredera de aluminio negro de gran formato", "Ventanal corredero de aluminio negro abierto a una terraza"),
+  real("barandillas", "barandillas-balcon-corrido", "Barandilla de vidrio en balcón corrido", "Fachada de vivienda con balcón corrido y barandilla de vidrio con pasamanos de acero"),
+  real("barandillas", "barandillas-terraza-mar", "Barandilla de vidrio en terraza con vistas al mar", "Terraza con barandilla de vidrio transparente frente al mar"),
+  real("domino", "domino-puerta-doble-negra", "Puerta doble de vidrio con perfil negro", "Divisoria interior de vidrio con fino perfil negro y puertas abatibles en un local"),
+  real("domino", "domino-corredera-guia-vista", "Puerta corredera de vidrio con guía vista", "Puerta corredera de vidrio templado colgada de una guía de acero inoxidable"),
+  real("domino", "domino-despachos-vinilo", "Despachos con mamparas de vidrio y vinilo", "Despachos de oficina separados con mamparas de vidrio y vinilo decorativo mateado"),
+  real("domino", "domino-sala-juntas", "Sala de juntas con divisoria de vidrio", "Sala de juntas cerrada con tabique de vidrio y vinilo mateado"),
+  real("otros", "otros-mesa-vidrio-redonda", "Tablero de vidrio redondo para mesa", "Mesa con tablero circular de vidrio templado sobre una base de raíz de madera"),
+  real("otros", "otros-vidrio-impreso", "Vidrio impreso decorativo", "Paño de vidrio con impresión fotográfica de una cascada"),
+  real("otros", "otros-vitrina-panaderia", "Vitrina de vidrio para panadería", "Mostrador de panadería con vitrina de vidrio y baldas de cristal"),
+];
+
 const titleFor = (src: string) => titles[src.replace("/images/services/", "")] ?? "Trabajo de cristalería";
 
 export const works: Work[] = services.flatMap((s) => {
   const p = servicePhotos[s.slug];
-  return [p.cover, ...p.gallery].map((photo) => ({ title: titleFor(photo.src), category: s.slug, photo }));
+  const stock = [p.cover, ...p.gallery].map((photo) => ({ title: titleFor(photo.src), category: s.slug, photo }));
+  return [...realWorks.filter((w) => w.category === s.slug), ...stock];
 });
 
-/** Selección para la home (una por categoría principal). */
-export const featuredWorks: Work[] = (["mamparas", "cerramientos", "barandillas", "armarios"] as ServiceSlug[]).map(
-  (slug) => works.find((w) => w.category === slug && !w.photo.src.endsWith("cover.jpg"))!,
+/** Selección para la home (una por categoría principal): la mejor foto real de cada una. */
+export const featuredWorks: Work[] = (["mamparas", "cerramientos", "barandillas", "domino"] as ServiceSlug[]).map(
+  (slug) => realWorks.find((w) => w.category === slug)!,
 );
