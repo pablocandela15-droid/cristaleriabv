@@ -4,7 +4,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowUp, Bot, FileText, Sparkles, X } from "lucide-react";
+import { ArrowUp, Bot, FileText, Mic, Sparkles, Square, X } from "lucide-react";
 import { callFunction, chatIA } from "@/lib/backend";
 import { localAnswer } from "@/components/chat/local-answer";
 import { registrar } from "@/lib/actividad";
@@ -14,6 +14,7 @@ import { usePricing } from "@/lib/pricing/use-pricing";
 import { whatsappLink } from "@/content/site";
 import { cn } from "@/lib/utils";
 import { cargarCatalogo } from "@/lib/simulador";
+import { useDictado } from "@/components/chat/use-dictado";
 
 /**
  * Foto que manda `web-chat` cuando el cliente pide o describe una mampara. De un catálogo llega solo la foto (el
@@ -223,6 +224,12 @@ export function ChatWidget() {
   const inputRef = useRef<HTMLInputElement>(null);
   const movil = useEsMovil();
   const vista = useVistaVisible(open && movil);
+  const dictado = useDictado({ texto: input, alCambiar: setInput, max: 600 });
+
+  // Al cerrar el chat se deja de escuchar.
+  useEffect(() => {
+    if (!open) dictado.cancelar();
+  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // En móvil, con el chat abierto, la página de detrás no se mueve (si no, iOS la desplaza al abrir el teclado y el
   // chat se queda descolocado).
@@ -297,6 +304,8 @@ export function ChatWidget() {
   async function send(text: string) {
     const content = text.trim();
     if (!content || loading) return;
+    dictado.cancelar();
+    dictado.borrarError();
     if (!sessionId.current) sessionId.current = newSessionId();
     const next = [...messages, { role: "user" as const, content }];
     setMessages(next);
@@ -498,10 +507,34 @@ export function ChatWidget() {
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
                   maxLength={600}
-                  placeholder="Escribe tu pregunta…"
+                  placeholder={dictado.escuchando ? "Te escucho…" : "Escribe tu pregunta…"}
                   autoComplete="off"
                   className="h-12 flex-1 rounded-xl border border-input bg-white px-3.5 text-base text-ink outline-none placeholder:text-ink-soft focus:border-navy-700 focus:ring-2 focus:ring-navy-700/20"
                 />
+                {dictado.disponible && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (dictado.escuchando) dictado.parar();
+                      else {
+                        registrar("chat", { accion: "dictado" });
+                        dictado.empezar();
+                      }
+                    }}
+                    aria-label={dictado.escuchando ? "Dejar de dictar" : "Dictar por voz"}
+                    aria-pressed={dictado.escuchando}
+                    title={dictado.escuchando ? "Dejar de dictar" : "Dictar por voz"}
+                    className={cn(
+                      "relative grid size-12 shrink-0 cursor-pointer place-items-center rounded-xl border transition-colors",
+                      dictado.escuchando
+                        ? "border-red-600 bg-red-600 text-white hover:bg-red-700"
+                        : "border-navy-900/15 bg-white text-navy-900 hover:border-navy-900/35 hover:bg-cream-100",
+                    )}
+                  >
+                    {dictado.escuchando && <span aria-hidden className="absolute inset-0 animate-ping rounded-xl bg-red-600/40 motion-reduce:hidden" />}
+                    {dictado.escuchando ? <Square className="relative size-4 fill-current" /> : <Mic className="size-5" />}
+                  </button>
+                )}
                 <button
                   type="submit"
                   disabled={!input.trim() || loading}
@@ -511,6 +544,11 @@ export function ChatWidget() {
                   <ArrowUp className="size-5" />
                 </button>
               </form>
+              {dictado.error && (
+                <p role="status" className="mt-2 text-center text-[12.5px] text-red-700">
+                  {dictado.error}
+                </p>
+              )}
               <p className="mt-2 text-center text-[11.5px] text-ink-soft">
                 Respuestas orientativas.{" "}
                 <a href={whatsappLink(undefined, web.site.whatsapp)} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">
