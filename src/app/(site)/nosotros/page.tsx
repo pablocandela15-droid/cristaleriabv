@@ -103,7 +103,7 @@ export default async function NosotrosPage() {
             />
             <p className="mt-4 text-lg text-ink-soft">Profesionales comprometidos con la excelencia en cada trabajo.</p>
           </div>
-          <RevealGroup className="mt-14 grid gap-4 sm:grid-cols-2 lg:grid-cols-3" stagger={0.07}>
+          <RevealGroup className="mx-auto mt-14 grid max-w-3xl gap-4 sm:grid-cols-2" stagger={0.07}>
             {team.map((m) => (
               <RevealItem key={m.name}>
                 <article className="group h-full rounded-2xl border border-navy-900/10 bg-cream-50 p-6 transition-shadow hover:shadow-[0_24px_50px_-30px_rgb(6_26_46/0.5)]">
