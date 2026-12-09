@@ -10,7 +10,7 @@ import {
   useReducedMotion,
   useSpring,
 } from "motion/react";
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, MousePointer2, RotateCcw, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -95,9 +95,27 @@ const GEOMETRY = PANES.map((p) => {
     streak: poly([at(p, 0.12, 0), at(p, 0.28, 0), at(p, 0.62, 1), at(p, 0.46, 1)]),
     streak2: poly([at(p, 0.66, 0), at(p, 0.74, 0), at(p, 0.98, 0.7), at(p, 0.9, 0.7)]),
     top: poly([at(p, 0, 1), at(p, 1, 1)]),
-    center: P(at(p, 0.5, 0.55)),
     bbox: { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) },
   };
+});
+
+/**
+ * Grupos de cristales seguidos del mismo tipo (misma etiqueta): la etiqueta se ancla
+ * al grupo entero, así no cambia ni salta mientras se instalan cristales iguales.
+ */
+const GROUP_OF: number[] = [];
+const GROUPS: { label: string; anchor: [number, number] }[] = [];
+PANES.forEach((p, i) => {
+  if (i === 0 || PANES[i - 1].label !== p.label) GROUPS.push({ label: p.label, anchor: [0, 0] });
+  GROUP_OF.push(GROUPS.length - 1);
+});
+GROUPS.forEach((grp, k) => {
+  const boxes = GEOMETRY.filter((_, i) => GROUP_OF[i] === k).map((g) => g.bbox);
+  const x0 = Math.min(...boxes.map((b) => b.x));
+  const x1 = Math.max(...boxes.map((b) => b.x + b.w));
+  const y0 = Math.min(...boxes.map((b) => b.y));
+  // Centro del grupo a lo ancho y justo encima de su borde superior.
+  grp.anchor = [(x0 + x1) / 2, y0];
 });
 
 /* ================================================================== */
@@ -151,7 +169,6 @@ const VB = (() => {
   return { x: minX, y: minY, w: Math.max(...xs) - minX + pad, h: Math.max(...ys) - minY + pad + 18 };
 })();
 
-const pct = ([x, y]: [number, number]) => ({ left: `${((x - VB.x) / VB.w) * 100}%`, top: `${((y - VB.y) / VB.h) * 100}%` });
 
 /* ================================================================== */
 /* Componente                                                          */
@@ -353,7 +370,45 @@ export function IsoHouse({ className, artClassName }: { className?: string; artC
               };
   const panesOf = (from: number, to: number) => PANES.slice(from, to).map((_, k) => renderPane(from + k));
 
-  const hovered = hover != null ? GEOMETRY[hover] : null;
+  /** Grupo (tipo de elemento) cuya etiqueta se enseña: solo cambia al pasar a otro tipo. */
+  const grupo = hover != null ? GROUP_OF[hover] : null;
+  const delGrupo = grupo != null ? PANES.map((_, i) => i).filter((i) => GROUP_OF[i] === grupo) : [];
+  const puestos = delGrupo.filter((i) => glazed.has(i)).length;
+  const estadoGrupo = puestos === 0 ? "pendiente" : puestos === delGrupo.length ? "instalado" : "instalando";
+
+  /*
+   * Posición de la etiqueta en píxeles, dentro del ancho del dibujo: en móvil el dibujo es estrecho y una etiqueta
+   * centrada en un cristal del borde se salía de la pantalla (y la sección la recortaba).
+   */
+  const artRef = useRef<HTMLDivElement>(null);
+  const labelRef = useRef<HTMLDivElement>(null);
+  const [labelPos, setLabelPos] = useState<{ left: number; top: number } | null>(null);
+  useLayoutEffect(() => {
+    if (grupo == null) return;
+    const place = () => {
+      const art = artRef.current;
+      const block = ref.current;
+      const label = labelRef.current;
+      if (!art || !block) return;
+      const W = art.offsetWidth;
+      const H = art.offsetHeight;
+      const lw = label?.offsetWidth ?? 0;
+      const [ax, ay] = GROUPS[grupo].anchor;
+      const margin = 4;
+      // Límites: el bloque entero (en móvil el dibujo puede ser más estrecho que la pantalla), relativos al dibujo.
+      const offset = art.getBoundingClientRect().left - block.getBoundingClientRect().left;
+      const min = -offset + lw / 2 + margin;
+      const max = block.offsetWidth - offset - lw / 2 - margin;
+      const x = ((ax - VB.x) / VB.w) * W;
+      const left = min > max ? (min + max) / 2 : Math.min(Math.max(x, min), max);
+      setLabelPos({ left, top: ((ay - VB.y) / VB.h) * H });
+    };
+    place();
+    const ro = new ResizeObserver(place);
+    if (artRef.current) ro.observe(artRef.current);
+    if (labelRef.current) ro.observe(labelRef.current);
+    return () => ro.disconnect();
+  }, [grupo]);
 
   const sceneFaces = useMemo(
     () => ({ platform, ground, slab, upper, roof }),
@@ -382,6 +437,7 @@ export function IsoHouse({ className, artClassName }: { className?: string; artC
           animate={reduce ? undefined : { y: [0, -7, 0] }}
           transition={{ duration: 7, repeat: Infinity, ease: "easeInOut" }}
           className="relative"
+          ref={artRef}
         >
           <svg
             viewBox={`${VB.x} ${VB.y} ${VB.w} ${VB.h}`}
@@ -518,20 +574,25 @@ export function IsoHouse({ className, artClassName }: { className?: string; artC
             </g>
           </svg>
 
-          {/* Etiqueta del cristal bajo el cursor */}
-          <AnimatePresence>
-            {hovered && hover != null && (
+          {/* Etiqueta del tipo de elemento bajo el cursor (o el que se está instalando) */}
+          <AnimatePresence mode="wait">
+            {grupo != null && (
               <motion.div
-                key={hover}
+                key={grupo}
+                ref={labelRef}
                 initial={{ opacity: 0, y: 6, scale: 0.96 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: 4 }}
+                exit={{ opacity: 0, y: 4, transition: { duration: 0.12 } }}
                 transition={{ duration: 0.18 }}
-                className="glass pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-[130%] whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium text-navy-950"
-                style={pct(hovered.center)}
+                className="glass pointer-events-none absolute left-0 top-0 z-10 -translate-x-1/2 -translate-y-[calc(100%+6px)] whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-medium text-navy-950 sm:px-3 sm:py-1.5 sm:text-xs"
+                style={{
+                  left: labelPos?.left ?? "50%",
+                  top: labelPos?.top ?? 0,
+                  visibility: labelPos ? "visible" : "hidden",
+                }}
               >
-                {PANES[hover].label}
-                <span className="ml-1.5 text-ink-soft">{glazed.has(hover) ? "· instalado" : "· pendiente"}</span>
+                {GROUPS[grupo].label}
+                <span className="ml-1.5 text-ink-soft">· {estadoGrupo}</span>
               </motion.div>
             )}
           </AnimatePresence>
