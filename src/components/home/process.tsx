@@ -18,7 +18,7 @@ import { cn } from "@/lib/utils";
 const STACK_STEP = 14;
 
 /**
- * Iguala la altura de las tarjetas en escritorio. Si una tarjeta es más alta
+ * Iguala la altura de las tarjetas (en todos los tamaños). Si una tarjeta es más alta
  * que las siguientes, al final de la pila asoma por encima y se ven tarjetas
  * cortadas montadas unas sobre otras; con todas iguales la pila queda limpia.
  */
@@ -28,13 +28,11 @@ function useEqualCardHeight() {
   useEffect(() => {
     const list = listRef.current;
     if (!list) return;
-    const desktop = window.matchMedia("(min-width: 1024px)");
     let lastWidth = -1;
 
     const measure = () => {
       const cards = Array.from(list.querySelectorAll<HTMLElement>("[data-step-card]"));
       list.style.removeProperty("--card-h");
-      if (!desktop.matches) return;
       const max = Math.max(0, ...cards.map((c) => c.offsetHeight));
       if (max > 0) list.style.setProperty("--card-h", `${max}px`);
     };
@@ -46,12 +44,10 @@ function useEqualCardHeight() {
       measure();
     });
     ro.observe(list);
-    desktop.addEventListener("change", measure);
     // Las fuentes web cambian la altura del texto al cargar.
     document.fonts?.ready.then(measure).catch(() => {});
     return () => {
       ro.disconnect();
-      desktop.removeEventListener("change", measure);
     };
   }, []);
 
@@ -60,8 +56,8 @@ function useEqualCardHeight() {
 
 /**
  * Proceso de trabajo al estilo Formis: título fijo a la izquierda y tarjetas
- * que se apilan al hacer scroll (sticky) a la derecha. En móvil y tableta las
- * tarjetas van una debajo de otra, sin apilarse, para que se lean enteras.
+ * que se apilan al hacer scroll (sticky) a la derecha; en móvil se apilan igual,
+ * debajo del título.
  */
 export function Process() {
   const [travelOpen, setTravelOpen] = useState(false);
@@ -97,13 +93,13 @@ export function Process() {
             return (
               <li
                 key={step.title}
-                className="lg:sticky lg:top-[var(--stack-top)]"
+                className="sticky top-[var(--stack-top)]"
                 style={{ "--stack-top": `calc(7rem + ${i * STACK_STEP}px)` } as CSSProperties}
               >
                 <article
                   data-step-card
                   className={cn(
-                    "grid overflow-hidden lg:h-[var(--card-h,auto)] rounded-[22px] border border-gold-400/60 bg-cream-50 shadow-[0_24px_50px_-34px_rgb(6_26_46/0.6)]",
+                    "grid overflow-hidden h-[var(--card-h,auto)] rounded-[22px] border border-gold-400/60 bg-cream-50 shadow-[0_24px_50px_-34px_rgb(6_26_46/0.6)]",
                     photo && "sm:grid-cols-[1.25fr_0.75fr]",
                   )}
                 >
