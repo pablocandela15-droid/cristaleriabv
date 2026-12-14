@@ -43,6 +43,7 @@ export const towns: Town[] = [
   { name: "Rojales", km: 26.4 },
   { name: "San Fulgencio", km: 26.3 },
   { name: "San Isidro", km: 12.2 },
+  { name: "San Juan de Alicante", km: 42 },
   { name: "San Vicente del Raspeig", km: 36.1 },
   { name: "Santa Pola", km: 26.4 },
   { name: "Torrellano (Elche)", km: 22.7 },
